@@ -8,6 +8,7 @@ Splitixy is a group expense management application designed to make sharing expe
 
 - **User Authentication** – Register and log in to your account.
 - **Group Management** – Create groups and add members.
+- **Group Budgets** – Set date-bound group budgets, allocate category limits, track full expense amounts, view spending charts, and see threshold alerts.
 - **Expense Tracking** – Record shared expenses with descriptions and amounts.
 - **AI Expense Assistant** – Describe a group expense in natural language, review the extracted details, and confirm before it is saved.
 - **AI Receipt Scanner** – Upload a receipt image for Gemini extraction, review and edit its details, then split the bill equally, by custom shares, or across assigned items.
@@ -168,8 +169,9 @@ Splitixy/
 2. Create a group and add members.
 3. Record an expense and select who paid.
 4. Choose an equal or custom split.
-5. Splitixy calculates each member's share.
-6. View balances to understand who owes whom.
+5. Optionally create a group budget and track expenses against its period and category allocations.
+6. Splitixy calculates each member's share.
+7. View balances to understand who owes whom.
 
 ## 🎯 Project Goal
 
