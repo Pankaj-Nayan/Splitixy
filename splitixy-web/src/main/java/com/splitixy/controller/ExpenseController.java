@@ -16,10 +16,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 public class ExpenseController {
@@ -54,6 +58,8 @@ public class ExpenseController {
         addExpenseFormModel(groupId, members, model);
         model.addAttribute("selectedPayerId", user.getId());
         model.addAttribute("splitType", "EQUAL");
+        model.addAttribute("expenseDateValue", LocalDate.now());
+        model.addAttribute("formAction", "/group/" + groupId + "/expense/add");
         return "add-expense";
     }
 
@@ -65,6 +71,7 @@ public class ExpenseController {
             @RequestParam(required = false) String splitType,
             @RequestParam(required = false) String paidBy,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String expenseDate,
             @RequestParam Map<String, String> params,
             HttpSession session,
             Model model) {
@@ -104,7 +111,8 @@ public class ExpenseController {
             }
         } catch (NumberFormatException exception) {
             addExpenseFormModel(groupId, members, model);
-            addFormValues(model, amount, description, splitType, paidBy, category, displayedShares);
+            addFormValues(model, amount, description, splitType, paidBy, category,
+                    expenseDate, displayedShares);
             model.addAttribute("error", "Enter a valid amount, payer, and member share.");
             return "add-expense";
         }
@@ -117,11 +125,23 @@ public class ExpenseController {
         expense.setDescription(description);
         expense.setCategory(category);
         try {
+            if (expenseDate != null && !expenseDate.isBlank()) {
+                expense.setExpenseDate(LocalDate.parse(expenseDate).atStartOfDay());
+            }
+        } catch (DateTimeParseException exception) {
+            addExpenseFormModel(groupId, members, model);
+            addFormValues(model, amount, description, splitType, paidBy, category,
+                    expenseDate, displayedShares);
+            model.addAttribute("error", "Enter a valid expense date.");
+            return "add-expense";
+        }
+        try {
             expenseService.createExpense(expense, splitType, shares);
             return "redirect:/group/" + groupId;
         } catch (IllegalArgumentException exception) {
             addExpenseFormModel(groupId, members, model);
-            addFormValues(model, amount, description, splitType, paidBy, category, displayedShares);
+            addFormValues(model, amount, description, splitType, paidBy, category,
+                    expenseDate, displayedShares);
             model.addAttribute("error", exception.getMessage());
             return "add-expense";
         }
@@ -142,7 +162,113 @@ public class ExpenseController {
         List<ExpenseHistoryItem> history = expenseService.getGroupHistory(groupId);
         model.addAttribute("history", history);
         model.addAttribute("groupId", groupId);
+        model.addAttribute("manageableExpenseIds", manageableExpenseIds(
+                history.stream().map(ExpenseHistoryItem::getExpenseId).toList(), user.getId()));
         return "expense-history";
+    }
+
+    @GetMapping("/group/{groupId}/expense/{expenseId}/edit")
+    public String editExpensePage(
+            @PathVariable Integer groupId,
+            @PathVariable Integer expenseId,
+            @RequestParam(required = false) Integer targetGroupId,
+            HttpSession session,
+            Model model) {
+        User user = getSessionUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        Expense expense = expenseService.getExpenseById(expenseId);
+        if (expense == null || !expenseService.canManageExpense(expenseId, user.getId())
+                || !expense.getGroupId().equals(groupId)) {
+            return "redirect:/my-groups";
+        }
+        int selectedGroupId = targetGroupId == null ? groupId : targetGroupId;
+        if (expenseService.getGroupsForUser(user.getId()).stream()
+                .noneMatch(group -> group.getGroupId().equals(selectedGroupId))) {
+            return "redirect:/group/" + groupId;
+        }
+
+        List<GroupMember> members = groupMemberService.getMembers(selectedGroupId);
+        addExpenseFormModel(selectedGroupId, members, model);
+        model.addAttribute("formAction",
+                "/group/" + groupId + "/expense/" + expenseId + "/edit");
+        model.addAttribute("sourceGroupId", groupId);
+        model.addAttribute("expenseId", expenseId);
+        model.addAttribute("groupOptions", expenseService.getGroupsForUser(user.getId()));
+        model.addAttribute("selectedGroupId", selectedGroupId);
+        model.addAttribute("amountValue", expense.getAmount().toPlainString());
+        model.addAttribute("descriptionValue", expense.getDescription());
+        model.addAttribute("categoryValue", expense.getCategory());
+        model.addAttribute("expenseDateValue", expense.getExpenseDate() == null
+                ? "" : expense.getExpenseDate().toLocalDate().toString());
+        model.addAttribute("selectedPayerId", expense.getPaidBy());
+        model.addAttribute("splitType", selectedGroupId == groupId
+                ? expense.getSplitType()
+                : "EQUAL");
+        model.addAttribute("customShares", selectedGroupId == groupId
+                ? expenseService.getExpenseShares(expenseId)
+                : Map.of());
+        return "add-expense";
+    }
+
+    @PostMapping("/group/{groupId}/expense/{expenseId}/edit")
+    public String updateExpense(
+            @PathVariable Integer groupId,
+            @PathVariable Integer expenseId,
+            @RequestParam Integer targetGroupId,
+            @RequestParam String amount,
+            @RequestParam String description,
+            @RequestParam String splitType,
+            @RequestParam Integer paidBy,
+            @RequestParam(required = false) String category,
+            @RequestParam String expenseDate,
+            @RequestParam Map<String, String> params,
+            HttpSession session) {
+        User user = getSessionUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        Map<Integer, BigDecimal> shares;
+        BigDecimal parsedAmount;
+        LocalDate parsedDate;
+        try {
+            parsedAmount = new BigDecimal(amount);
+            parsedDate = LocalDate.parse(expenseDate);
+            shares = parseShares(params);
+        } catch (NumberFormatException | DateTimeParseException | NullPointerException exception) {
+            return "redirect:/group/" + groupId + "/expense/" + expenseId + "/edit?error=invalid";
+        }
+        Expense updated = new Expense();
+        updated.setGroupId(targetGroupId);
+        updated.setPaidBy(paidBy);
+        updated.setAmount(parsedAmount);
+        updated.setDescription(description);
+        updated.setCategory(category);
+        updated.setExpenseDate(parsedDate.atStartOfDay());
+        try {
+            expenseService.updateExpense(expenseId, user.getId(), updated, splitType, shares);
+            return "redirect:/group/" + targetGroupId;
+        } catch (IllegalArgumentException exception) {
+            return "redirect:/group/" + groupId + "/expense/" + expenseId + "/edit?error=invalid";
+        }
+    }
+
+    @PostMapping("/group/{groupId}/expense/{expenseId}/delete")
+    public String deleteExpense(
+            @PathVariable Integer groupId,
+            @PathVariable Integer expenseId,
+            HttpSession session) {
+        User user = getSessionUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        try {
+            expenseService.deleteExpense(expenseId, user.getId());
+        } catch (IllegalArgumentException exception) {
+            return "redirect:/my-groups";
+        }
+        return "redirect:/group/" + groupId;
     }
 
     @GetMapping("/history")
@@ -151,7 +277,10 @@ public class ExpenseController {
         if (user == null) {
             return "redirect:/login";
         }
-        model.addAttribute("history", expenseService.getPersonalHistory(user.getId()));
+        List<ExpenseHistoryItem> history = expenseService.getPersonalHistory(user.getId());
+        model.addAttribute("history", history);
+        model.addAttribute("manageableExpenseIds", manageableExpenseIds(
+                history.stream().map(ExpenseHistoryItem::getExpenseId).toList(), user.getId()));
         model.addAttribute("personalHistory", true);
         return "expense-history";
     }
@@ -177,6 +306,7 @@ public class ExpenseController {
         }
         model.addAttribute("groupId", groupId);
         model.addAttribute("users", users);
+        model.addAttribute("formAction", "/group/" + groupId + "/expense/add");
     }
 
     private void addFormValues(
@@ -186,12 +316,33 @@ public class ExpenseController {
             String splitType,
             String paidBy,
             String category,
+            String expenseDate,
             Map<String, String> shares) {
         model.addAttribute("amountValue", amount);
         model.addAttribute("descriptionValue", description);
         model.addAttribute("splitType", splitType);
         model.addAttribute("selectedPayerId", paidBy);
         model.addAttribute("categoryValue", category);
+        model.addAttribute("expenseDateValue", expenseDate);
         model.addAttribute("customShares", shares);
+    }
+
+    private Map<Integer, BigDecimal> parseShares(Map<String, String> params) {
+        Map<Integer, BigDecimal> shares = new HashMap<>();
+        for (Map.Entry<String, String> parameter : params.entrySet()) {
+            if (parameter.getKey().startsWith("amount_")
+                    && parameter.getValue() != null
+                    && !parameter.getValue().isBlank()) {
+                String memberId = parameter.getKey().substring("amount_".length());
+                shares.put(Integer.valueOf(memberId), new BigDecimal(parameter.getValue()));
+            }
+        }
+        return shares;
+    }
+
+    private Set<Integer> manageableExpenseIds(List<Integer> expenseIds, Integer userId) {
+        return expenseIds.stream()
+                .filter(expenseId -> expenseService.canManageExpense(expenseId, userId))
+                .collect(Collectors.toSet());
     }
 }
