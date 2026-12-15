@@ -2,12 +2,15 @@ package com.splitixy.controller;
 
 import com.splitixy.entity.Expense;
 import com.splitixy.entity.GroupMember;
+import com.splitixy.entity.Trip;
 import com.splitixy.entity.User;
 import com.splitixy.service.ExpenseHistoryItem;
 import com.splitixy.service.ExpenseService;
 import com.splitixy.service.GroupMemberService;
+import com.splitixy.service.TripService;
 import com.splitixy.service.UserService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,19 +34,31 @@ public class ExpenseController {
     private final ExpenseService expenseService;
     private final GroupMemberService groupMemberService;
     private final UserService userService;
+    private final TripService tripService;
 
     public ExpenseController(
             ExpenseService expenseService,
             GroupMemberService groupMemberService,
             UserService userService) {
+        this(expenseService, groupMemberService, userService, null);
+    }
+
+    @Autowired
+    public ExpenseController(
+            ExpenseService expenseService,
+            GroupMemberService groupMemberService,
+            UserService userService,
+            TripService tripService) {
         this.expenseService = expenseService;
         this.groupMemberService = groupMemberService;
         this.userService = userService;
+        this.tripService = tripService;
     }
 
     @GetMapping("/group/{groupId}/expense/add")
     public String addExpensePage(
             @PathVariable Integer groupId,
+            @RequestParam(required = false) Integer tripId,
             HttpSession session,
             Model model) {
         User user = getSessionUser(session);
@@ -60,6 +75,7 @@ public class ExpenseController {
         model.addAttribute("splitType", "EQUAL");
         model.addAttribute("expenseDateValue", LocalDate.now());
         model.addAttribute("formAction", "/group/" + groupId + "/expense/add");
+        addTrip(model, tripId, groupId, user.getId());
         return "add-expense";
     }
 
@@ -84,6 +100,23 @@ public class ExpenseController {
         }
 
         List<GroupMember> members = groupMemberService.getMembers(groupId);
+        Trip trip = null;
+        if (params.get("tripId") != null && !params.get("tripId").isBlank()) {
+            try {
+                trip = tripService == null ? null : tripService.requireTripInGroup(
+                        Integer.valueOf(params.get("tripId")), groupId, currentUser.getId());
+            } catch (IllegalArgumentException | TripService.TripAccessException exception) {
+                trip = null;
+            }
+            if (trip == null) {
+                addExpenseFormModel(groupId, members, model);
+                addFormValues(model, amount, description, splitType, paidBy, category,
+                        expenseDate, new HashMap<>());
+                model.addAttribute("error", "That trip isn't available in this group.");
+                return "add-expense";
+            }
+            model.addAttribute("trip", trip);
+        }
         Map<Integer, BigDecimal> shares = new HashMap<>();
         Map<String, String> displayedShares = new HashMap<>();
         BigDecimal parsedAmount = null;
@@ -124,6 +157,7 @@ public class ExpenseController {
         expense.setAmount(parsedAmount);
         expense.setDescription(description);
         expense.setCategory(category);
+        expense.setTripId(trip == null ? null : trip.getTripId());
         try {
             if (expenseDate != null && !expenseDate.isBlank()) {
                 expense.setExpenseDate(LocalDate.parse(expenseDate).atStartOfDay());
@@ -137,7 +171,9 @@ public class ExpenseController {
         }
         try {
             expenseService.createExpense(expense, splitType, shares);
-            return "redirect:/group/" + groupId;
+            return trip == null
+                    ? "redirect:/group/" + groupId
+                    : "redirect:/trips/" + trip.getTripId() + "?expenseAdded";
         } catch (IllegalArgumentException exception) {
             addExpenseFormModel(groupId, members, model);
             addFormValues(model, amount, description, splitType, paidBy, category,
@@ -291,6 +327,17 @@ public class ExpenseController {
             return user;
         }
         return null;
+    }
+
+    private void addTrip(Model model, Integer tripId, Integer groupId, Integer userId) {
+        if (tripId == null || tripService == null) {
+            return;
+        }
+        try {
+            model.addAttribute("trip", tripService.requireTripInGroup(tripId, groupId, userId));
+        } catch (IllegalArgumentException | TripService.TripAccessException exception) {
+            model.addAttribute("error", "That trip isn't available in this group, so the expense won't be linked to it.");
+        }
     }
 
     private void addExpenseFormModel(

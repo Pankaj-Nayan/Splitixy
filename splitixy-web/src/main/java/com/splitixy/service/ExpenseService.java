@@ -107,6 +107,10 @@ public class ExpenseService {
                 prepareExpense(updatedExpense, splitType, requestedShares, null);
         updatedExpense.setExpenseId(expenseId);
         updatedExpense.setCreatedBy(existingExpense.getCreatedBy());
+        // Keep the trip link unless the expense moved to another group.
+        updatedExpense.setTripId(Objects.equals(existingExpense.getGroupId(), updatedExpense.getGroupId())
+                ? existingExpense.getTripId()
+                : null);
         Expense savedExpense = expenseRepository.save(updatedExpense);
         expenseSplitRepository.deleteByExpenseId(expenseId);
         saveSplits(savedExpense, shares);

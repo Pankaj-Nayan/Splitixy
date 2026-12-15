@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/trips.css}">
+    <title th:text="${detail.trip.name} + ' | Splitixy'">Trip | Splitixy</title>
+</head>
+<body class="trip-detail-page" th:with="trip=${detail.trip}, groupId=${detail.trip.group.groupId}">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome('trips')}"></th:block>
+
+    <main id="main-content" class="page-content page-content-wide">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a th:href="@{/trips}">Trip Planner</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" th:text="${trip.name}">Trip</span>
+        </nav>
+
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">
+                    <span th:text="${trip.group.groupName}">Group</span>
+                    <span class="badge"
+                          th:classappend="${detail.status.name() == 'ONGOING'} ? 'badge-success' : (${detail.status.name() == 'PLANNED'} ? 'badge-accent' : '')"
+                          th:text="${detail.status.name() == 'ONGOING'} ? 'Ongoing' : (${detail.status.name() == 'PLANNED'} ? 'Planned' : 'Completed')">Planned</span>
+                </p>
+                <h1 th:text="${trip.name}">Trip</h1>
+                <p class="page-subtitle">
+                    <span th:text="${trip.destination}">Destination</span>,
+                    <span th:text="${#temporals.format(trip.startDate, 'dd MMM') + ' – ' + #temporals.format(trip.endDate, 'dd MMM yyyy')}">dates</span>
+                </p>
+            </div>
+            <div class="page-header-actions">
+                <a th:if="${detail.canEdit}" class="btn btn-ghost" th:href="@{'/trips/' + ${trip.tripId} + '/edit'}">Edit trip</a>
+                <a th:if="${detail.canEdit}" class="btn btn-primary"
+                   th:href="@{'/group/' + ${groupId} + '/expense/add'(tripId=${trip.tripId})}">
+                    <svg th:replace="~{fragments/layout :: icon('plus')}"></svg><span>Add trip expense</span>
+                </a>
+            </div>
+        </header>
+
+        <p th:if="${param.created}" class="alert alert-success" role="status">Trip created. Add expenses here as they happen.</p>
+        <p th:if="${param.updated}" class="alert alert-success" role="status">Trip updated.</p>
+        <p th:if="${param.expenseAdded}" class="alert alert-success" role="status">Expense added to the trip and the group’s balances.</p>
+        <p th:if="${param.error}" class="alert alert-danger" role="alert">Only the trip’s participants or its creator can change it.</p>
+        <p th:unless="${detail.canEdit}" class="alert alert-info">You can view this trip because you’re in its group. Its participants and creator can edit it.</p>
+
+        <section class="stat-grid" aria-label="Trip totals">
+            <div class="stat">
+                <span class="stat-label">Spent so far</span>
+                <strong class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(detail.spent, 1, 'COMMA', 2, 'POINT')}">₹0.00</strong>
+                <span class="stat-note" th:text="${detail.expenses.size()} + (${detail.expenses.size() == 1} ? ' expense' : ' expenses')">0 expenses</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Budget</span>
+                <strong class="stat-value" th:if="${trip.totalBudget != null}"
+                        th:text="'₹' + ${#numbers.formatDecimal(trip.totalBudget, 1, 'COMMA', 2, 'POINT')}">₹0.00</strong>
+                <strong class="stat-value" th:unless="${trip.totalBudget != null}">Not set</strong>
+                <span class="stat-note" th:if="${detail.percentUsed != null}" th:text="${detail.percentUsed} + '% used'">0% used</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Remaining</span>
+                <strong class="stat-value" th:if="${detail.remaining != null}"
+                        th:classappend="${detail.remaining.signum() < 0} ? 'balance-negative'"
+                        th:text="(${detail.remaining.signum() < 0} ? '−₹' : '₹') + ${#numbers.formatDecimal(detail.remaining.abs(), 1, 'COMMA', 2, 'POINT')}">₹0.00</strong>
+                <strong class="stat-value" th:unless="${detail.remaining != null}">—</strong>
+                <span class="stat-note" th:if="${detail.remaining != null and detail.remaining.signum() < 0}">Over budget</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Length</span>
+                <strong class="stat-value" th:text="${trip.days} + (${trip.days == 1} ? ' day' : ' days')">3 days</strong>
+                <span class="stat-note" th:text="${trip.participants.size()} + (${trip.participants.size() == 1} ? ' participant' : ' participants')">2 participants</span>
+            </div>
+        </section>
+
+        <div th:if="${detail.percentUsed != null}" class="progress trip-budget-progress"
+             th:with="used=${detail.percentUsed.doubleValue()}, bar=${detail.percentUsed.doubleValue() > 100 ? 100 : detail.percentUsed}"
+             th:classappend="${used > 100} ? 'progress-danger' : (${used >= 90} ? 'progress-warning' : '')"
+             role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100"
+             th:aria-valuenow="${bar}" th:aria-valuetext="${detail.percentUsed} + '% of budget used'">
+            <span th:style="'width:' + ${bar} + '%'"></span>
+        </div>
+
+        <div class="dashboard-columns">
+            <section class="panel" aria-labelledby="categoryTitle">
+                <div class="panel-heading">
+                    <h2 id="categoryTitle">Budget by category</h2>
+                </div>
+                <p th:if="${detail.categories.isEmpty()}" class="empty-state">
+                    No category allocations or expenses yet.
+                </p>
+                <div th:unless="${detail.categories.isEmpty()}" class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="num">Planned</th>
+                            <th scope="col" class="num">Actual</th>
+                            <th scope="col" class="num">Left</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row : ${detail.categories}">
+                            <th scope="row" th:text="${row.name}">Food</th>
+                            <td class="num" th:text="${row.allocated != null} ? '₹' + ${#numbers.formatDecimal(row.allocated, 1, 'COMMA', 2, 'POINT')} : '—'">₹0.00</td>
+                            <td class="num" th:text="'₹' + ${#numbers.formatDecimal(row.actual, 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                            <td class="num" th:if="${row.remaining != null}"
+                                th:classappend="${row.remaining.signum() < 0} ? 'balance-negative'"
+                                th:text="(${row.remaining.signum() < 0} ? '−₹' : '₹') + ${#numbers.formatDecimal(row.remaining.abs(), 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                            <td class="num" th:unless="${row.remaining != null}">Unplanned</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="dailyTitle">
+                <div class="panel-heading">
+                    <h2 id="dailyTitle">Spending by day</h2>
+                </div>
+                <p th:if="${detail.dailySpending.isEmpty()}" class="empty-state">Daily spending appears once trip expenses are added.</p>
+                <div th:unless="${detail.dailySpending.isEmpty()}" class="dashboard-chart">
+                    <canvas id="tripDailyChart" data-trend-chart data-series-label="Spent" role="img"
+                            aria-label="Trip spending by day"></canvas>
+                    <div class="trend-data" hidden>
+                        <span th:each="day : ${detail.dailySpending}"
+                              th:attr="data-label=${#temporals.format(day.date, 'dd MMM')},data-value=${day.amount}"></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="dashboard-columns">
+            <section class="panel" aria-labelledby="peopleTitle">
+                <div class="panel-heading">
+                    <h2 id="peopleTitle">Who paid what</h2>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Person</th>
+                            <th scope="col" class="num">Paid</th>
+                            <th scope="col" class="num">Share</th>
+                            <th scope="col" class="num">Net</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="person : ${detail.people}">
+                            <th scope="row">
+                                <span th:text="${person.name}">Name</span>
+                                <span th:unless="${person.participant}" class="tag">Not a participant</span>
+                            </th>
+                            <td class="num" th:text="'₹' + ${#numbers.formatDecimal(person.paid, 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                            <td class="num" th:text="'₹' + ${#numbers.formatDecimal(person.share, 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                            <td class="num"
+                                th:classappend="${person.net.signum() < 0} ? 'balance-negative' : (${person.net.signum() > 0} ? 'balance-positive')"
+                                th:text="(${person.net.signum() < 0} ? '−₹' : '₹') + ${#numbers.formatDecimal(person.net.abs(), 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="settleTitle">
+                <div class="panel-heading">
+                    <h2 id="settleTitle">Settling this trip</h2>
+                    <a class="panel-link" th:href="@{'/group/' + ${groupId}}">Group balances</a>
+                </div>
+                <p th:if="${detail.settlementError != null}" class="alert alert-danger" role="alert">
+                    Trip settlements can’t be worked out: <span th:text="${detail.settlementError}">reason</span>
+                </p>
+                <th:block th:if="${detail.settlementError == null}">
+                    <p th:if="${detail.debts.isEmpty()}" class="empty-state">Nobody owes anything for this trip.</p>
+                    <ul th:unless="${detail.debts.isEmpty()}" class="trip-debts">
+                        <li th:each="debt : ${detail.debts}">
+                            <span><strong th:text="${debt.debtor}">A</strong> owes <strong th:text="${debt.creditor}">B</strong></span>
+                            <span class="balance-negative" th:text="'₹' + ${#numbers.formatDecimal(debt.amount, 1, 'COMMA', 2, 'POINT')}">₹0.00</span>
+                        </li>
+                    </ul>
+                    <p class="trip-muted">Trip expenses are part of the group’s balances, so pay through the group page. This list covers trip expenses only.</p>
+                </th:block>
+            </section>
+        </div>
+
+        <section class="panel" aria-labelledby="expensesTitle">
+            <div class="panel-heading">
+                <h2 id="expensesTitle">Trip expenses</h2>
+            </div>
+            <div th:if="${detail.expenses.isEmpty()}" class="empty-state">
+                <p>No expenses on this trip yet.</p>
+                <a th:if="${detail.canEdit}" class="btn btn-secondary btn-sm"
+                   th:href="@{'/group/' + ${groupId} + '/expense/add'(tripId=${trip.tripId})}">Add the first one</a>
+            </div>
+            <div th:unless="${detail.expenses.isEmpty()}" class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Expense</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Paid by</th>
+                        <th scope="col" class="num">Amount</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="expense : ${detail.expenses}">
+                        <th scope="row" th:text="${expense.description}">Dinner</th>
+                        <td th:text="${expense.category}">Food</td>
+                        <td class="trip-date" th:text="${expense.date != null} ? ${#temporals.format(expense.date, 'dd MMM yyyy')} : '—'">date</td>
+                        <td th:text="${expense.payerName}">Asha</td>
+                        <td class="num" th:text="'₹' + ${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:if="${trip.notes != null}" class="panel" aria-labelledby="notesTitle">
+            <div class="panel-heading"><h2 id="notesTitle">Notes</h2></div>
+            <p class="trip-notes" th:text="${trip.notes}">Notes</p>
+        </section>
+
+        <section th:if="${detail.canDelete}" class="panel trip-danger" aria-labelledby="deleteTitle">
+            <div>
+                <h2 id="deleteTitle">Delete this trip plan</h2>
+                <p class="trip-muted">The plan and its budget go away. Its expenses stay in the group and its balances.</p>
+            </div>
+            <form th:action="@{'/trips/' + ${trip.tripId} + '/delete'}" method="post"
+                  onsubmit="return confirm('Delete this trip plan? Its expenses stay in the group.');">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-danger-ghost">Delete trip</button>
+            </form>
+        </section>
+
+        <p class="trip-muted">Planned by <span th:text="${detail.creatorName}">Asha</span>.</p>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+<th:block th:unless="${detail.dailySpending.isEmpty()}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+    <script th:src="@{/js/chart-theme.js}" defer></script>
+    <script th:src="@{/js/dashboard.js}" defer></script>
+</th:block>
+</body>
+</html>

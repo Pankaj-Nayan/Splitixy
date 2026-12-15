@@ -1,0 +1,204 @@
+/* Trip Planner pages. Uses tokens.css / components.css. */
+
+.trip-section { margin-top: var(--space-6); }
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    font-size: var(--type-h3);
+}
+
+.trip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trip-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+}
+
+.trip-card:hover { border-color: var(--border-strong); }
+
+.trip-card:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.trip-card h3 { margin: 0; font-size: var(--type-h4); }
+
+.trip-card-link { color: var(--ink); text-decoration: none; }
+
+/* Whole card is clickable through the title link. */
+.trip-card-link::after { content: ""; position: absolute; inset: 0; }
+
+.trip-card-link:focus-visible { outline: none; }
+
+.trip-card-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+
+.trip-card-meta { margin: 0; color: var(--ink-muted); font-size: var(--type-small); }
+
+.trip-card-money {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+}
+
+.trip-card-money > div { display: flex; flex-direction: column; gap: 2px; }
+
+.trip-muted { color: var(--ink-muted); font-size: var(--type-small); }
+
+/* ---- form */
+.trip-form-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.trip-form { display: flex; flex-direction: column; gap: var(--space-5); }
+
+.form-section { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+
+.form-section legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-size: var(--type-h4);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.form-optional { color: var(--ink-faint); font-weight: 400; font-size: var(--type-caption); }
+
+.form-static { margin: 0; font-weight: 500; }
+
+.trip-participants { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+
+.trip-participants[hidden], .trip-choose-group[hidden] { display: none; }
+
+.trip-budget-field { max-width: 260px; }
+
+.trip-category-rows { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.trip-category-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: end;
+}
+
+.trip-category-remove { margin-bottom: 2px; }
+
+.trip-estimate { position: sticky; top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+
+.trip-estimate-stats { display: grid; gap: var(--space-3); }
+
+.trip-estimate-stats .stat { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+
+.trip-estimate-stats .stat:first-child .stat-value { color: var(--accent-ink); font-size: var(--type-h2); }
+
+.trip-formula { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+
+.trip-formula code {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    background: var(--bg-sunken);
+    color: var(--ink);
+    font-size: var(--type-small);
+    white-space: normal;
+}
+
+.trip-estimate-empty {
+    padding: var(--space-4);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg-sunken);
+}
+
+.trip-estimate-empty p { margin: var(--space-1) 0 0; color: var(--ink-muted); font-size: var(--type-small); }
+
+.trip-estimate-table caption { text-align: left; font-weight: 600; padding-bottom: var(--space-2); }
+
+.trip-estimate-subtitle { margin: var(--space-2) 0 0; font-size: var(--type-body); }
+
+.trip-past-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+
+.trip-past-list li { display: flex; flex-direction: column; }
+
+.trip-estimate-skeleton { height: 140px; }
+
+.trip-estimate-method {
+    margin: 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+    color: var(--ink-faint);
+    font-size: var(--type-caption);
+    line-height: 1.5;
+}
+
+/* ---- detail */
+.breadcrumb {
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    color: var(--ink-muted);
+    font-size: var(--type-small);
+}
+
+.breadcrumb a { color: var(--ink-muted); }
+
+.page-header .eyebrow { display: flex; align-items: center; gap: var(--space-2); }
+
+.trip-budget-progress { margin: var(--space-3) 0 var(--space-5); }
+
+.panel > .trip-debts { margin: 0 0 var(--space-3); padding-top: 0; padding-bottom: 0; list-style: none; }
+
+.trip-debts li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.trip-notes { white-space: pre-line; margin: 0; }
+
+.trip-danger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    padding: 20px 24px;
+    border-color: var(--danger-edge);
+}
+
+.panel.trip-danger > * { padding: 0; }
+
+.trip-danger h2 { font-size: var(--type-h4); margin: 0 0 var(--space-1); }
+
+.trip-danger p { margin: 0; }
+
+@media (max-width: 1023px) {
+    .trip-form-layout { grid-template-columns: 1fr; }
+    .trip-estimate { position: static; }
+}
+
+@media (max-width: 560px) {
+    .trip-category-row { grid-template-columns: 1fr auto; }
+    .trip-category-row .form-field:first-child { grid-column: 1 / -1; }
+}
+
+#tripEstimate { display: flex; flex-direction: column; gap: var(--space-3); }
+
+#tripEstimate > p { margin: 0; }
+
+.trip-date { white-space: nowrap; }

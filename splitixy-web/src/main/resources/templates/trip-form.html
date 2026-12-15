@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/trips.css}">
+    <title th:text="${trip != null ? 'Edit trip' : 'Plan a trip'} + ' | Splitixy'">Plan a trip | Splitixy</title>
+</head>
+<body class="trip-form-page">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome('trips')}"></th:block>
+
+    <main id="main-content" class="page-content page-content-wide">
+        <header th:replace="~{fragments/layout :: pageHeader(${trip != null ? 'Edit trip' : 'Plan a trip'}, 'Dates, people and a budget. Suggestions come from what your group has actually spent.', null, null)}"></header>
+
+        <section th:if="${groupOptions.isEmpty()}" class="empty-state">
+            <h2>You need a group first</h2>
+            <p>Trips are planned with the members of a group.</p>
+            <a class="btn btn-primary" th:href="@{/create-group}">Create a group</a>
+        </section>
+
+        <div th:unless="${groupOptions.isEmpty()}" class="trip-form-layout">
+            <form th:action="${formAction}" method="post" class="panel app-form trip-form" id="tripForm"
+                  novalidate th:attr="data-estimate-url=@{/trips/estimate}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}">Error</div>
+
+                <fieldset class="form-section">
+                    <legend>Trip</legend>
+                    <div class="form-field" th:if="${trip == null}">
+                        <label for="groupId">Group</label>
+                        <select id="groupId" name="groupId" required>
+                            <option value="" th:selected="${form.groupId == null}">Choose a group</option>
+                            <option th:each="group : ${groupOptions}" th:value="${group.groupId}"
+                                    th:text="${group.name}" th:selected="${form.groupId == group.groupId}">Group</option>
+                        </select>
+                    </div>
+                    <div class="form-field" th:if="${trip != null}">
+                        <span class="form-label">Group</span>
+                        <p class="form-static" th:text="${trip.group.groupName}">Group</p>
+                        <input type="hidden" id="groupId" name="groupId" th:value="${trip.group.groupId}">
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="name">Trip name</label>
+                            <input id="name" name="name" type="text" maxlength="100" required
+                                   th:value="${form.name}" placeholder="Monsoon weekend">
+                        </div>
+                        <div class="form-field">
+                            <label for="destination">Destination</label>
+                            <input id="destination" name="destination" type="text" maxlength="120" required
+                                   th:value="${form.destination}" placeholder="Coorg">
+                        </div>
+                        <div class="form-field">
+                            <label for="startDate">Start date</label>
+                            <input id="startDate" name="startDate" type="date" required th:value="${form.startDate}">
+                        </div>
+                        <div class="form-field">
+                            <label for="endDate">End date</label>
+                            <input id="endDate" name="endDate" type="date" required th:value="${form.endDate}">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>Participants</legend>
+                    <p class="form-hint" id="participantsHint">Participants and the trip’s creator can edit the plan. Everyone in the group can view it.</p>
+                    <p class="form-hint trip-choose-group" data-participants-empty
+                       th:hidden="${form.groupId != null}">Choose a group to pick participants.</p>
+                    <div th:each="group : ${groupOptions}" class="trip-participants"
+                         th:attr="data-participants-for=${group.groupId}"
+                         th:hidden="${form.groupId != group.groupId}">
+                        <label th:each="member : ${group.members}" class="check">
+                            <input type="checkbox" name="participantIds" th:value="${member.userId}"
+                                   th:disabled="${form.groupId != group.groupId}"
+                                   th:checked="${form.participantIds.isEmpty() or form.participantIds.contains(member.userId)}">
+                            <span th:text="${member.name}">Member</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>Budget</legend>
+                    <div class="form-field trip-budget-field">
+                        <label for="totalBudget">Total budget (₹) <span class="form-optional">optional</span></label>
+                        <input id="totalBudget" name="totalBudget" type="number" min="0" step="0.01"
+                               inputmode="decimal" th:value="${form.totalBudget}">
+                    </div>
+                    <p class="form-hint">Split the budget by category if you like. Allocations can’t add up to more than the total.</p>
+                    <datalist id="tripCategories">
+                        <option th:each="category : ${categories}" th:value="${category}"></option>
+                    </datalist>
+                    <div class="trip-category-rows" data-category-rows>
+                        <div th:each="category, stat : ${form.categories}" class="trip-category-row" data-category-row>
+                            <div class="form-field">
+                                <label th:for="'categoryName' + ${stat.index}">Category</label>
+                                <input th:id="'categoryName' + ${stat.index}" name="categoryName" type="text"
+                                       list="tripCategories" maxlength="64" th:value="${category.name}">
+                            </div>
+                            <div class="form-field">
+                                <label th:for="'categoryAmount' + ${stat.index}">Amount (₹)</label>
+                                <input th:id="'categoryAmount' + ${stat.index}" name="categoryAmount" type="number"
+                                       min="0" step="0.01" inputmode="decimal" th:value="${category.amount}">
+                            </div>
+                            <button type="button" class="btn btn-ghost btn-icon trip-category-remove"
+                                    data-category-remove aria-label="Remove category">
+                                <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" data-category-add>
+                        <svg th:replace="~{fragments/layout :: icon('plus')}"></svg><span>Add category</span>
+                    </button>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>Notes</legend>
+                    <div class="form-field">
+                        <label for="notes">Notes <span class="form-optional">optional</span></label>
+                        <textarea id="notes" name="notes" rows="3" maxlength="1000" th:text="${form.notes}"></textarea>
+                    </div>
+                </fieldset>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" th:text="${trip != null ? 'Save changes' : 'Create trip'}">Create trip</button>
+                    <a class="btn btn-secondary" th:href="${trip != null} ? @{'/trips/' + ${trip.tripId}} : @{/trips}">Cancel</a>
+                </div>
+            </form>
+
+            <aside class="panel trip-estimate" aria-labelledby="estimateTitle">
+                <div class="panel-heading">
+                    <h2 id="estimateTitle">Cost estimate</h2>
+                    <span class="panel-meta">From your group’s history</span>
+                </div>
+                <div id="tripEstimate" aria-live="polite">
+                    <p class="trip-muted" data-estimate-idle>Choose a group and dates to see what a trip like this has cost your group.</p>
+                </div>
+                <noscript><p class="trip-muted">Estimates need JavaScript. You can still create the trip.</p></noscript>
+                <p class="trip-estimate-method">
+                    Method: the group’s average spend per day (first to last recorded expense), times the trip’s
+                    days, scaled by participants ÷ group members. It needs at least
+                    <span th:text="${minExpenses}">5</span> expenses on <span th:text="${minDays}">3</span> different days.
+                    These are suggestions, not forecasts.
+                </p>
+            </aside>
+        </div>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+<script th:src="@{/js/trip-form.js}"></script>
+</body>
+</html>

@@ -62,14 +62,64 @@ public class BalanceService {
     }
 
     public Map<Integer, BigDecimal> calculateBalances(Integer groupId) {
-        List<GroupMember> members = groupMemberRepository.findByIdGroupId(groupId);
-        Set<Integer> memberIds = members.stream()
+        Set<Integer> memberIds = memberIds(groupId);
+        Map<Integer, BigDecimal> balances = applyExpenses(
+                memberIds, expenseService.getExpensesByGroup(groupId));
+
+        if (paymentSettlementRepository != null) {
+            for (com.splitixy.entity.PaymentSettlement settlement :
+                    paymentSettlementRepository.findByGroupIdAndStatusOrderBySettledAtDesc(groupId, "SUCCESS")) {
+                BigDecimal amount = settlement.getAmount() == null
+                        ? ZERO
+                        : settlement.getAmount().setScale(2, RoundingMode.HALF_UP);
+                if (amount.signum() <= 0) {
+                    continue;
+                }
+                Integer payerId = settlement.getPayerId();
+                Integer receiverId = settlement.getReceiverId();
+                if (balances.containsKey(payerId)) {
+                    balances.compute(payerId,
+                            (id, balance) -> balance.add(amount));
+                }
+                if (balances.containsKey(receiverId)) {
+                    balances.compute(receiverId,
+                            (id, balance) -> balance.subtract(amount));
+                }
+            }
+        }
+
+        balances.replaceAll((id, amount) -> amount.setScale(2, RoundingMode.HALF_UP));
+        return balances;
+    }
+
+    /**
+     * Balances from a subset of a group's expenses (e.g. one trip), using the same
+     * validation and arithmetic as {@link #calculateBalances(Integer)} but without
+     * group-level payment settlements, which are not tied to individual expenses.
+     */
+    public Map<Integer, BigDecimal> calculateBalancesForExpenses(
+            Integer groupId, List<Expense> expenses) {
+        Map<Integer, BigDecimal> balances = applyExpenses(memberIds(groupId), expenses);
+        balances.replaceAll((id, amount) -> amount.setScale(2, RoundingMode.HALF_UP));
+        return balances;
+    }
+
+    /** Who-owes-whom for a subset of a group's expenses; see {@link #calculateBalancesForExpenses}. */
+    public List<Debt> calculateDebtsForExpenses(Integer groupId, List<Expense> expenses) {
+        return debtsFrom(groupId, calculateBalancesForExpenses(groupId, expenses));
+    }
+
+    private Set<Integer> memberIds(Integer groupId) {
+        return groupMemberRepository.findByIdGroupId(groupId).stream()
                 .map(member -> member.getId().getUserId())
                 .collect(Collectors.toSet());
+    }
+
+    private Map<Integer, BigDecimal> applyExpenses(Set<Integer> memberIds, List<Expense> expenses) {
         Map<Integer, BigDecimal> balances = new LinkedHashMap<>();
         memberIds.stream().sorted().forEach(id -> balances.put(id, ZERO));
 
-        for (Expense expense : expenseService.getExpensesByGroup(groupId)) {
+        for (Expense expense : expenses) {
             if (expense.getAmount() == null
                     || expense.getAmount().setScale(2, RoundingMode.HALF_UP).signum() <= 0
                     || expense.getPaidBy() == null
@@ -107,35 +157,14 @@ public class BalanceService {
                     expense.getPaidBy(),
                     (id, balance) -> balance.add(amount));
         }
-
-        if (paymentSettlementRepository != null) {
-            for (com.splitixy.entity.PaymentSettlement settlement :
-                    paymentSettlementRepository.findByGroupIdAndStatusOrderBySettledAtDesc(groupId, "SUCCESS")) {
-                BigDecimal amount = settlement.getAmount() == null
-                        ? ZERO
-                        : settlement.getAmount().setScale(2, RoundingMode.HALF_UP);
-                if (amount.signum() <= 0) {
-                    continue;
-                }
-                Integer payerId = settlement.getPayerId();
-                Integer receiverId = settlement.getReceiverId();
-                if (balances.containsKey(payerId)) {
-                    balances.compute(payerId,
-                            (id, balance) -> balance.add(amount));
-                }
-                if (balances.containsKey(receiverId)) {
-                    balances.compute(receiverId,
-                            (id, balance) -> balance.subtract(amount));
-                }
-            }
-        }
-
-        balances.replaceAll((id, amount) -> amount.setScale(2, RoundingMode.HALF_UP));
         return balances;
     }
 
     public List<Debt> calculateDebts(Integer groupId) {
-        Map<Integer, BigDecimal> balances = calculateBalances(groupId);
+        return debtsFrom(groupId, calculateBalances(groupId));
+    }
+
+    private List<Debt> debtsFrom(Integer groupId, Map<Integer, BigDecimal> balances) {
         if (balances.values().stream().reduce(ZERO, BigDecimal::add).signum() != 0) {
             throw new IncompleteExpenseDataException(
                     "Group balances do not reconcile; review the stored expense shares.");

@@ -16,12 +16,19 @@
             <p>Record what was paid, when it happened, and how the group should split it.</p>
         </header>
 
+        <div th:if="${trip != null}" class="alert alert-info">
+            <span>This expense will be added to the trip
+                <a th:href="@{'/trips/' + ${trip.tripId}}" th:text="${trip.name}">Trip</a>
+                and counted in the group's balances as usual.</span>
+        </div>
+
         <div th:if="${error}" class="status-message" role="alert">
             <span th:text="${error}">Error</span>
         </div>
 
         <form th:action="${formAction}" method="post" class="panel app-form">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input th:if="${trip != null}" type="hidden" name="tripId" th:value="${trip.tripId}">
 
             <div class="form-field" th:if="${groupOptions != null}">
                 <label for="targetGroupId">Group</label>
@@ -114,7 +121,7 @@
             <div class="form-actions">
                 <button type="submit" class="app-button"
                         th:text="${expenseId != null ? 'Save changes' : 'Add expense'}">Add expense</button>
-                <a th:href="@{'/group/' + ${sourceGroupId != null ? sourceGroupId : groupId}}"
+                <a th:href="${trip != null} ? @{'/trips/' + ${trip.tripId}} : @{'/group/' + ${sourceGroupId != null ? sourceGroupId : groupId}}"
                    class="app-button-secondary">Cancel</a>
             </div>
         </form>

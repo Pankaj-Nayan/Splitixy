@@ -1003,8 +1003,21 @@ fieldset {
     vertical-align: middle;
 }
 
-.data-table tbody tr:last-child td {
+.data-table tbody tr:last-child td,
+.data-table tbody tr:last-child th {
     border-bottom: 0;
+}
+
+/* Row headers (th scope="row") read as body text, not as column captions. */
+.data-table tbody th {
+    padding: 12px 16px;
+    background: transparent;
+    color: var(--ink);
+    font-size: inherit;
+    font-weight: var(--weight-medium, 500);
+    letter-spacing: normal;
+    text-transform: none;
+    vertical-align: middle;
 }
 
 .data-table tbody tr:hover td {

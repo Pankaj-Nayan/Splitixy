@@ -27,7 +27,7 @@ class AppShellTemplateTest {
 
         for (String href : List.of("/dashboard", "/my-groups", "/history", "/budgets",
                 "/spending-insights", "/payment-history", "/expense-assistant",
-                "/receipt-scanner", "/spending-insights?view=ai", "/notifications",
+                "/receipt-scanner", "/spending-insights?view=ai", "/notifications", "/trips",
                 "/profile", "/settings")) {
             assertTrue(html.contains("href=\"" + href + "\""), "missing sidebar link " + href);
         }

@@ -40,6 +40,10 @@ public class Expense {
     @Column(length = 3)
     private String currency = "INR";
 
+    /** Optional link to a Trip; trip expenses are normal group expenses. */
+    @Column(name = "trip_id")
+    private Integer tripId;
+
     public Expense() {
     }
 
@@ -121,6 +125,14 @@ public class Expense {
 
     public void setCurrency(String currency) {
         this.currency = currency;
+    }
+
+    public Integer getTripId() {
+        return tripId;
+    }
+
+    public void setTripId(Integer tripId) {
+        this.tripId = tripId;
     }
 
     @PrePersist

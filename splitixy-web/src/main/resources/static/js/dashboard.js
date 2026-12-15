@@ -1,6 +1,7 @@
-/* Dashboard spending overview: monthly personal share (values come from the server). */
+/* Bar chart of server-provided points: the dashboard's monthly share and a trip's daily spend. */
 document.addEventListener("DOMContentLoaded", () => {
-    const canvas = document.getElementById("dashboardTrendChart");
+    const canvas = document.getElementById("dashboardTrendChart")
+        || document.querySelector("canvas[data-trend-chart]");
     if (!canvas || !window.Chart || !window.SplitixyChart) {
         return;
     }
@@ -15,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
         data: {
             labels: points.map((point) => point.label),
             datasets: [{
-                label: "Your share",
+                label: canvas.dataset.seriesLabel || "Your share",
                 data: points.map((point) => point.value),
                 backgroundColor: points.map((_, index) =>
                     index === points.length - 1 ? theme.color("accent") : theme.color("accent-soft")),

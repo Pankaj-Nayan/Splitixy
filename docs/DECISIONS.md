@@ -82,3 +82,28 @@ existing per-group pages and keeps the creator-only rule.
 groups whose balances can't be reconciled, and the highest active alert of each current budget.
 Later features plug in through `NotificationService.NotificationSource`. There is no read/unread
 state, because nothing is persisted.
+
+## D12 — Trip status is derived from dates, not stored (2026-12-16)
+
+The spec lists trip statuses; storing one would go stale overnight. `Trip.statusOn(date)` returns
+PLANNED before the start date, ONGOING through the end date and COMPLETED afterwards.
+
+## D13 — Trip estimate method (2026-12-16)
+
+`TripEstimateService` uses only the group's recorded INR expenses: average group spend per day over
+the span from the first to the last expense date, × trip days × (participants ÷ group members).
+Below 5 expenses or 3 distinct expense days it returns "Not enough history" and no figures. The
+formula string is built from the same rounded per-day figure the UI shows, so it multiplies out
+exactly. Category suggestions use the same scaling. Completed trips of the group with expenses are
+listed for reference. No external price data is used.
+
+## D14 — Trip permissions and expense links (2026-12-16)
+
+Group members may view a trip. Its participants or creator may edit it and add expenses to it
+(linking changes the trip's figures, so it counts as an edit). Only the creator may delete it.
+Trip expenses are ordinary group expenses created through `ExpenseService` with a nullable
+`expenses.trip_id`, so group balances, budgets and analytics include them unchanged. Deleting a
+trip clears `trip_id` on its expenses and never deletes them. Editing an expense keeps its trip
+link unless it moves to another group. Trip settlements are computed with
+`BalanceService.calculateDebtsForExpenses`, which reuses the existing validation and arithmetic
+without group-level settlement payments; paying still happens on the group page.

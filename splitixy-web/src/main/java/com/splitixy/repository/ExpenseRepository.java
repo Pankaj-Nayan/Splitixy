@@ -22,4 +22,13 @@ public interface ExpenseRepository extends JpaRepository<Expense, Integer> {
             LocalDateTime startInclusive,
             LocalDateTime endExclusive);
 
+    List<Expense> findByTripIdOrderByExpenseDateDescExpenseIdDesc(Integer tripId);
+
+    List<Expense> findByTripIdIn(java.util.Collection<Integer> tripIds);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "update Expense e set e.tripId = null where e.tripId = :tripId")
+    int unlinkTrip(@org.springframework.data.repository.query.Param("tripId") Integer tripId);
+
 }
