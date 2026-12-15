@@ -207,6 +207,11 @@ public class ExpenseGroupController {
         );
 
         model.addAttribute("history", history);
+        model.addAttribute("manageableExpenseIds", history.stream()
+                .map(com.splitixy.service.ExpenseHistoryItem::getExpenseId)
+                .filter(expenseId -> expenseService.canManageExpense(
+                        expenseId, currentUser.getId()))
+                .collect(java.util.stream.Collectors.toSet()));
 
         model.addAttribute(
                 "balances",

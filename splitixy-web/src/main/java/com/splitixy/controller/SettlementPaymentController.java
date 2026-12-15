@@ -4,6 +4,7 @@ import com.splitixy.entity.PaymentSettlement;
 import com.splitixy.entity.User;
 import com.splitixy.repository.ExpenseGroupRepository;
 import com.splitixy.repository.UserRepository;
+import com.splitixy.service.BalanceService;
 import com.splitixy.service.SettlementPaymentService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
@@ -42,10 +43,28 @@ class SettlementPaymentApiController {
         PaymentSettlement settlement = settlementPaymentService.settle(
                 groupId, payer.getId(), receiverId, null, transactionReference);
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("message", "Simulated payment successful. No real money was transferred.");
+        body.put("message", "Payment successful!");
         body.put("transactionReference", settlement.getTransactionReference());
         body.put("amount", settlement.getAmount());
         body.put("status", settlement.getStatus());
+        return ResponseEntity.ok(body);
+    }
+
+    @GetMapping("/group/{groupId}/settlements/{receiverId}/confirmation")
+    public ResponseEntity<Map<String, Object>> confirmation(
+            @PathVariable Integer groupId,
+            @PathVariable Integer receiverId,
+            HttpSession session) {
+        User payer = getSessionUser(session);
+        if (payer == null) {
+            return ResponseEntity.status(401).body(Map.of("message", "Sign in to make a simulated payment."));
+        }
+        BalanceService.Debt debt = settlementPaymentService.getConfirmedDebt(
+                groupId, payer.getId(), receiverId);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("creditor", debt.getCreditor());
+        body.put("amount", debt.getAmount());
+        body.put("groupName", debt.getGroupName());
         return ResponseEntity.ok(body);
     }
 

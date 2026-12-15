@@ -3,33 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" th:href="@{/images/splitixy-mark.svg}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <title>Login | Splitixy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
-          rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
     <script th:src="@{/js/auth.js}" defer></script>
 </head>
-<body>
-<main class="auth-layout auth-login">
-    <header class="auth-topbar">
-        <a class="app-brand" th:href="@{/}" aria-label="Splitixy home">
-            <img class="app-brand-mark" th:src="@{/images/splitixy-mark.svg}" alt="">
-            <span>Splitixy</span>
-        </a>
-        <nav class="auth-nav" aria-label="Main navigation">
-            <a class="nav-button nav-login" th:href="@{/register}">Create account</a>
-        </nav>
-    </header>
-    <section class="auth-main" aria-labelledby="page-title">
+<body class="auth-page">
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: publicHeader('login')}"></header>
+    <main class="auth-main" aria-labelledby="page-title">
         <div class="auth-content">
             <header class="form-heading">
                 <h1 id="page-title">Welcome back</h1>
-                <p>Sign in to pick up where you left off.</p>
+                <p>Log in to pick up where you left off.</p>
             </header>
 
             <div th:if="${param.error != null and param.error[0] == 'account-link-required'}"
@@ -73,7 +59,7 @@
                 <button type="submit" class="primary-button">Log in</button>
             </form>
 
-            <div class="divider"><span>OR CONTINUE WITH</span></div>
+            <div class="divider"><span>or continue with</span></div>
 
             <div class="social-buttons">
                 <a class="social-button" th:href="@{/oauth2/authorization/google}">
@@ -90,7 +76,8 @@
 
             <p class="auth-switch">New to Splitixy? <a th:href="@{/register}">Create an account</a></p>
         </div>
-    </section>
-</main>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
 </body>
 </html>

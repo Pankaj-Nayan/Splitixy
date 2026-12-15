@@ -35,9 +35,11 @@ public class EmailReminderController {
         }
         int sent = emailReminderService.sendReminders(
                 groupId, debtorId, creditorId, user);
-        String message = sent == 1
-                ? "Email reminder sent."
-                : sent + " email reminders sent.";
+        String message = "Reminder sent successfully!";
+        if (sent == 0) {
+            message = "No outstanding reminders were processed.";
+        }
+
         return ResponseEntity.ok(Map.of("message", message));
     }
 

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title>Smart Spending Insights | Splitixy</title>
+    <link rel="stylesheet" th:href="@{/css/spending-insights.css}">
+</head>
+<body class="spending-insights-page">
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: appHeader('insights')}"></header>
+
+    <main class="page-content page-content-wide insights-content">
+        <header class="insights-heading">
+            <div>
+                <h1>Smart Spending Insights</h1>
+                <p>Understand your share of shared expenses, compare periods, and spot meaningful changes.</p>
+            </div>
+            <span class="insights-date" th:text="${#temporals.format(insights.startDate, 'dd MMM yyyy')
+                + ' — ' + #temporals.format(insights.endDate, 'dd MMM yyyy')}">Date range</span>
+        </header>
+
+        <p th:if="${analyticsError != null}" class="status-message" role="alert"
+           th:text="${analyticsError}">Choose a valid date range.</p>
+        <p th:if="${insights.excludedNonInrExpenses}" class="status-message">
+            Non-INR records are excluded because Splitixy’s balances and analytics are INR-based.
+        </p>
+        <p th:if="${insights.incompleteShareData}" class="status-message" role="alert">
+            Some expenses have duplicate or invalid shares. Those shares are excluded from your personal totals.
+        </p>
+
+        <form class="insights-filter" th:action="@{/spending-insights}" method="get">
+            <label for="period">Date range</label>
+            <select id="period" name="period">
+                <option value="this-month" th:selected="${selectedPeriod == 'this-month'}">This month</option>
+                <option value="last-month" th:selected="${selectedPeriod == 'last-month'}">Last month</option>
+                <option value="last-3-months" th:selected="${selectedPeriod == 'last-3-months'}">Last 3 months</option>
+                <option value="last-6-months" th:selected="${selectedPeriod == 'last-6-months'}">Last 6 months</option>
+                <option value="this-year" th:selected="${selectedPeriod == 'this-year'}">This year</option>
+                <option value="custom" th:selected="${selectedPeriod == 'custom'}">Custom range</option>
+            </select>
+            <div class="custom-date-fields" th:classappend="${selectedPeriod == 'custom'} ? 'is-visible' : ''">
+                <label for="startDate">From</label>
+                <input id="startDate" name="startDate" type="date" th:value="${startDate}">
+                <label for="endDate">To</label>
+                <input id="endDate" name="endDate" type="date" th:value="${endDate}">
+            </div>
+            <button type="submit" class="insights-button">Apply range</button>
+        </form>
+
+        <section class="insights-metrics" aria-label="Spending summary">
+            <article class="insight-metric">
+                <span>Group expenses</span>
+                <strong>₹<span th:text="${#numbers.formatDecimal(insights.totalExpenses, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                <small>Total in your groups</small>
+            </article>
+            <article class="insight-metric">
+                <span>You paid</span>
+                <strong>₹<span th:text="${#numbers.formatDecimal(insights.totalPaid, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                <small>Full expenses paid by you</small>
+            </article>
+            <article class="insight-metric insight-metric-primary">
+                <span>Your actual share</span>
+                <strong>₹<span th:text="${#numbers.formatDecimal(insights.personalShare, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                <small>From your recorded expense splits</small>
+            </article>
+            <article class="insight-metric">
+                <span>Monthly average</span>
+                <strong>₹<span th:text="${#numbers.formatDecimal(insights.averageMonthlySpending, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                <small>Personal share, calendar months</small>
+            </article>
+            <article class="insight-metric">
+                <span>Expenses shared</span>
+                <strong th:text="${insights.expenseCount}">0</strong>
+                <small>With your share recorded</small>
+            </article>
+        </section>
+
+        <p class="comparison-note">
+            <span th:text="${insights.comparisonSummary}">Period comparison</span>
+            <span th:if="${insights.spendingChangePercent != null}"
+                  class="change-value"
+                  th:classappend="${insights.spendingChangePercent.signum() > 0} ? 'change-up' : 'change-down'"
+                  th:text="${(insights.spendingChangePercent.signum() > 0 ? '+' : '')
+                    + insights.spendingChangePercent + '%'}">
+                +0%
+            </span>
+            <span th:if="${insights.highestSpendingCategory != null}" class="highest-category">
+                Highest category: <strong th:text="${insights.highestSpendingCategory}">Food &amp; Dining</strong>
+            </span>
+        </p>
+
+        <div class="insights-grid">
+            <section class="insights-panel category-panel" aria-labelledby="categories-title">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="categories-title">Category breakdown</h2>
+                    </div>
+                    <span>INR, actual shares</span>
+                </div>
+                <p th:if="${insights.categories.isEmpty()}" class="empty-state">
+                    No recorded personal shares for this period.
+                </p>
+                <div th:unless="${insights.categories.isEmpty()}" class="category-visualization">
+                    <div class="chart-wrap category-chart-wrap">
+                        <canvas id="categoryChart" aria-label="Spending by category chart"></canvas>
+                    </div>
+                    <div class="chart-table-wrap">
+                        <table class="insights-table">
+                            <thead><tr><th>Category</th><th>Share</th><th>Of total</th></tr></thead>
+                            <tbody>
+                            <tr th:each="category : ${insights.categories}"
+                                th:attr="data-label=${category.name},data-value=${category.total}">
+                                <th scope="row" th:text="${category.name}">Food &amp; Dining</th>
+                                <td>₹<span th:text="${#numbers.formatDecimal(category.total, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                <td th:text="${category.percentage + '%'}">0%</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="insights-panel trend-panel" aria-labelledby="trends-title">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="trends-title">Spending trend</h2>
+                    </div>
+                    <span>Personal share, INR</span>
+                </div>
+                <div class="chart-wrap trend-chart-wrap">
+                    <canvas id="trendChart" aria-label="Monthly personal spending trend"></canvas>
+                </div>
+                <div class="trend-data" aria-hidden="true">
+                    <span th:each="month : ${insights.monthlyTrends}"
+                          th:attr="data-label=${month.label},data-value=${month.total}"></span>
+                </div>
+            </section>
+        </div>
+
+        <section class="insights-panel category-comparison-panel" aria-labelledby="changes-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="changes-title">Category changes</h2>
+                </div>
+            </div>
+            <p th:if="${insights.categoryChanges.isEmpty()}" class="empty-state">
+                Category comparisons will appear when shares are recorded.
+            </p>
+            <ul th:unless="${insights.categoryChanges.isEmpty()}" class="category-change-list">
+                <li th:each="change : ${insights.categoryChanges}">
+                    <strong th:text="${change.name}">Travel</strong>
+                    <span th:text="${change.summary}">Travel spending comparison</span>
+                    <span class="category-change-percent"
+                          th:if="${change.changePercent != null}"
+                          th:text="${(change.changePercent.signum() > 0 ? '+' : '') + change.changePercent + '%'}">
+                        +0%
+                    </span>
+                    <span class="category-change-percent" th:if="${change.changePercent == null}">
+                        No prior spending
+                    </span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="insights-panel alerts-panel" aria-labelledby="alerts-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="alerts-title">Unusual spending</h2>
+                </div>
+            </div>
+            <p class="history-note" th:if="${!insights.sufficientHistory}"
+               th:text="${insights.historyMessage}">
+                More recorded history is needed for reliable alerts.
+            </p>
+            <p class="empty-state" th:if="${insights.sufficientHistory and insights.alerts.isEmpty()}">
+                No significant unusual spending patterns were detected.
+            </p>
+            <ul th:if="${!insights.alerts.isEmpty()}" class="alert-list">
+                <li th:each="alert : ${insights.alerts}">
+                    <strong th:text="${alert.title}">Spending change</strong>
+                    <span th:text="${alert.detail}">Details</span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="insights-panel ai-panel" aria-labelledby="ai-title">
+            <div class="panel-heading">
+                <h2 id="ai-title">AI spending commentary</h2>
+                <span>Uses aggregated metrics only</span>
+            </div>
+            <p>Ask Gemini to interpret these calculated patterns and offer practical observations.</p>
+            <form th:action="@{/spending-insights/ai}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="period" th:value="${selectedPeriod}">
+                <input type="hidden" name="startDate" th:value="${startDate}">
+                <input type="hidden" name="endDate" th:value="${endDate}">
+                <button class="insights-button" type="submit">Generate AI commentary</button>
+            </form>
+            <p th:if="${aiInsights != null}" class="ai-commentary"
+               th:classappend="${aiInsightAvailable == true} ? 'ai-commentary-result' : 'ai-commentary-unavailable'"
+               th:text="${aiInsights}" aria-live="polite">
+                AI commentary appears here.
+            </p>
+        </section>
+
+        <p class="insights-footnote">
+            Group expenses show the total in groups you belong to. Your spending, category totals,
+            trends, and alerts use only your recorded share—not the amount you paid.
+        </p>
+        <a class="back-link" th:href="@{/dashboard}">Back to dashboard</a>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+<script th:src="@{/js/spending-insights.js}" defer></script>
+</body>
+</html>

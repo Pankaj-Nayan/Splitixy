@@ -17,4 +17,9 @@ public interface ExpenseRepository extends JpaRepository<Expense, Integer> {
             LocalDateTime startInclusive,
             LocalDateTime endExclusive);
 
+    List<Expense> findByGroupIdAndExpenseDateGreaterThanEqualAndExpenseDateLessThan(
+            Integer groupId,
+            LocalDateTime startInclusive,
+            LocalDateTime endExclusive);
+
 }

@@ -3,65 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" th:href="@{/images/splitixy-mark.svg}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <title>Splitixy | Shared expenses, made simple</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
 </head>
 <body class="landing-page">
 <div class="app-shell">
-    <header class="app-header">
-        <a class="app-brand" th:href="@{/}" aria-label="Splitixy home">
-            <img class="app-brand-mark" th:src="@{/images/splitixy-mark.svg}" alt="">
-            <span>Splitixy</span>
-        </a>
-        <nav class="app-nav" aria-label="Main navigation">
-            <a th:href="@{/login}">Log in</a>
-            <a class="app-nav-primary" th:href="@{/register}">Create account</a>
-        </nav>
-    </header>
+    <header th:replace="~{fragments/layout :: publicHeader('landing')}"></header>
 
-    <main class="page-content page-content-wide">
+    <main class="page-content page-content-wide landing">
         <section class="landing-copy" aria-labelledby="landing-title">
-            <header class="page-heading">
-                <p class="eyebrow">SHARED EXPENSES, WITHOUT THE GUESSWORK</p>
-                <h1 id="landing-title">Good times together.<br><span>Clear expenses after.</span></h1>
-                <p>Keep group spending organized, understand every split, and know exactly where you stand.</p>
-            </header>
-            <div class="quick-actions">
-                <a class="app-button" th:href="@{/register}">Get started</a>
-                <a class="app-button-secondary" th:href="@{/login}">I already have an account</a>
+            <h1 id="landing-title">Shared spending, settled clearly.</h1>
+            <p class="landing-lede">
+                Record group expenses, split them equally or by exact shares, and see who owes whom
+                without a spreadsheet.
+            </p>
+            <div class="button-row">
+                <a class="app-button" th:href="@{/register}">Create an account</a>
+                <a class="app-button-secondary" th:href="@{/login}">Log in</a>
             </div>
-            <p class="landing-note">A simpler way to share the little things and the big ones.</p>
+            <ul class="landing-points">
+                <li>Equal or custom splits, recorded per member</li>
+                <li>Balances simplified into the fewest payments</li>
+                <li>Group budgets, receipts and spending insights</li>
+            </ul>
         </section>
 
-        <section class="landing-preview" aria-label="Expense sharing overview">
-            <div class="preview-header">
+        <section class="landing-ledger" aria-label="Example group ledger">
+            <div class="ledger-head">
                 <div>
-                    <span class="preview-kicker">GROUP OVERVIEW</span>
-                    <h2>Weekend away</h2>
+                    <h2>Goa weekend</h2>
+                    <small>4 members, 3 expenses</small>
                 </div>
-                <span class="preview-members">4 members</span>
+                <strong class="money">₹8,450.00</strong>
             </div>
-            <div class="preview-total">
-                <span>Total shared</span>
-                <strong>₹8,450.00</strong>
-            </div>
-            <div class="preview-rows">
-                <div><span class="preview-dot preview-dot-purple"></span><span>Stay</span><strong>₹5,600.00</strong></div>
-                <div><span class="preview-dot preview-dot-green"></span><span>Groceries</span><strong>₹1,850.00</strong></div>
-                <div><span class="preview-dot preview-dot-yellow"></span><span>Travel</span><strong>₹1,000.00</strong></div>
-            </div>
-            <div class="preview-settlement">
-                <span class="settlement-check" aria-hidden="true">✓</span>
-                <span><strong>Everyone’s in the loop</strong><small>See shares and balances at a glance</small></span>
+            <table class="data-table ledger-table">
+                <caption class="visually-hidden">Recent expenses</caption>
+                <thead>
+                <tr><th scope="col">Expense</th><th scope="col">Paid by</th><th scope="col" class="num">Amount</th></tr>
+                </thead>
+                <tbody>
+                <tr><td>Villa, two nights</td><td>Priya</td><td class="num">₹5,600.00</td></tr>
+                <tr><td>Groceries</td><td>Arjun</td><td class="num">₹1,850.00</td></tr>
+                <tr><td>Scooter rental</td><td>Meera</td><td class="num">₹1,000.00</td></tr>
+                </tbody>
+            </table>
+            <div class="ledger-settle">
+                <h3>To settle up</h3>
+                <ul>
+                    <li><span>Arjun pays Priya</span><strong class="money">₹262.50</strong></li>
+                    <li><span>Meera pays Priya</span><strong class="money">₹1,112.50</strong></li>
+                    <li><span>Kabir pays Priya</span><strong class="money">₹2,112.50</strong></li>
+                </ul>
             </div>
         </section>
     </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>
 </body>
 </html>

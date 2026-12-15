@@ -3,162 +3,193 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" th:href="@{/images/splitixy-mark.svg}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <title>Group | Splitixy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
 </head>
 <body class="group-details-page">
 <div class="app-shell">
-    <header class="app-header">
-        <a class="app-brand" th:href="@{/dashboard}" aria-label="Splitixy dashboard">
-            <img class="app-brand-mark" th:src="@{/images/splitixy-mark.svg}" alt="">
-            <span>Splitixy</span>
-        </a>
-        <nav class="app-nav" aria-label="Main navigation">
-            <a th:href="@{/dashboard}">Dashboard</a>
-            <a th:href="@{/my-groups}">My Groups</a>
-            <a th:href="@{/history}">History</a>
-            <a th:href="@{/profile}">Profile</a>
-        </nav>
-    </header>
+    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
 
-    <main class="page-content">
-        <header class="page-heading">
-            <h1 th:text="${group.groupName}">Group</h1>
-            <p>Members, shared expenses, and settlements for this group.</p>
+    <main class="page-content page-content-wide">
+        <a class="back-link" th:href="@{/my-groups}">All groups</a>
+        <header class="page-heading page-heading-row">
+            <div>
+                <h1 th:text="${group.groupName}">Group</h1>
+                <p>
+                    <span th:text="${users.size() == 1 ? '1 member' : users.size() + ' members'}">0 members</span>,
+                    <span th:text="${history.size() == 1 ? '1 expense' : history.size() + ' expenses'}">0 expenses</span>
+                </p>
+            </div>
+            <a class="app-button" th:href="@{'/group/' + ${groupId} + '/expense/add'}">Add expense</a>
         </header>
 
-        <section class="content-section" aria-labelledby="members-title">
-            <h2 class="section-heading" id="members-title">Group members</h2>
-            <p th:if="${users.isEmpty()}" class="muted-copy">No members yet.</p>
-            <ul th:unless="${users.isEmpty()}" class="member-list">
-                <li th:each="user : ${users}">
-                    <span th:text="${user.fullName != null and !#strings.isEmpty(user.fullName) ? user.fullName : user.email}">
-                        User
-                    </span>
-                </li>
-            </ul>
-        </section>
+        <nav class="subnav" aria-label="Group tools">
+            <a th:href="@{'/group/' + ${groupId} + '/expenses'}">Expense history</a>
+            <a th:href="@{'/group/' + ${groupId} + '/budgets'}">Budgets</a>
+            <a th:href="@{'/group/' + ${groupId} + '/expense/assistant'}">AI assistant</a>
+            <a th:href="@{/receipt-scanner(groupId=${groupId})}">Scan receipt</a>
+        </nav>
 
-        <section class="content-section" aria-labelledby="expenses-title">
-            <div class="dashboard-welcome">
-                <h2 class="section-heading" id="expenses-title">Expenses</h2>
-                <div class="quick-actions">
-                    <a class="app-button-secondary" th:href="@{'/group/' + ${groupId} + '/expenses'}">Expense history</a>
-                    <a class="app-button-secondary" th:href="@{'/group/' + ${groupId} + '/expense/assistant'}">AI assistant</a>
-                    <a class="app-button-secondary" th:href="@{/receipt-scanner(groupId=${groupId})}">Scan receipt</a>
-                    <a class="app-button" th:href="@{'/group/' + ${groupId} + '/expense/add'}">Add expense</a>
+        <div class="group-layout">
+            <section class="panel group-ledger" aria-labelledby="expenses-title">
+                <div class="panel-heading">
+                    <h2 id="expenses-title">Expenses</h2>
                 </div>
-            </div>
-            <p th:if="${history.isEmpty()}" class="muted-copy">No expenses yet. Add the first group expense when you’re ready.</p>
+                <p th:if="${history.isEmpty()}" class="empty-state">
+                    No expenses yet. Add the first group expense when you’re ready.
+                </p>
 
-            <article th:each="expense : ${history}" class="expense-entry">
-                <h2>
-                    <span th:text="${expense.description}">Expense</span>
-                    <span>₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</span></span>
-                </h2>
-                <p th:if="${expense.category != null}">
-                    Category: <span th:text="${expense.category}">Category</span>
-                </p>
-                <p>
-                    Paid by <strong th:text="${expense.payerName}">Member</strong>
-                    <span th:if="${expense.creatorName != null}">
-                        · Recorded by <span th:text="${expense.creatorName}">Member</span>
-                    </span>
-                    · <span th:text="${expense.splitType}">Split</span>
-                    · <time th:if="${expense.expenseDate != null}"
-                            th:datetime="${expense.expenseDate}"
-                            th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy HH:mm')}">Date</time>
-                </p>
-                <ul th:if="${!expense.shares.isEmpty()}">
-                    <li th:each="share : ${expense.shares}">
-                        <span th:text="${share.memberName}">Member</span>:
-                        ₹<span th:text="${#numbers.formatDecimal(share.amount, 1, 2)}">0.00</span>
+                <ul th:unless="${history.isEmpty()}" class="ledger">
+                    <li th:each="expense : ${history}" class="expense-entry">
+                        <time class="expense-date" th:if="${expense.expenseDate != null}"
+                              th:datetime="${expense.expenseDate}">
+                            <span th:text="${#temporals.format(expense.expenseDate, 'dd')}">01</span>
+                            <small th:text="${#temporals.format(expense.expenseDate, 'MMM')}">Jan</small>
+                        </time>
+                        <span class="expense-date" th:if="${expense.expenseDate == null}" aria-hidden="true">–</span>
+                        <div class="expense-body">
+                            <div class="expense-title-row">
+                                <h3 th:text="${expense.description}">Expense</h3>
+                                <strong class="money expense-amount">₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                            </div>
+                            <p class="expense-meta">
+                                Paid by <strong th:text="${expense.payerName}">Member</strong>
+                                <span class="tag" th:text="${#strings.capitalize(#strings.toLowerCase(expense.splitType)) + ' split'}">Split</span>
+                                <span class="tag" th:if="${expense.category != null}" th:text="${expense.category}">Category</span>
+                                <span th:if="${expense.creatorName != null}" class="expense-recorder">
+                                    Recorded by <span th:text="${expense.creatorName}">Member</span>
+                                </span>
+                                <time th:if="${expense.expenseDate != null}" class="expense-time"
+                                      th:datetime="${expense.expenseDate}"
+                                      th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy HH:mm')}">Date</time>
+                            </p>
+                            <ul th:if="${!expense.shares.isEmpty()}" class="share-list" aria-label="Shares">
+                                <li th:each="share : ${expense.shares}">
+                                    <span th:text="${share.memberName}">Member</span>
+                                    <span class="money">₹<span th:text="${#numbers.formatDecimal(share.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                                </li>
+                            </ul>
+                            <p th:if="${expense.shares.isEmpty()}" class="status-message" role="alert">
+                                Legacy expense has no recorded shares; balance is incomplete.
+                            </p>
+                            <div th:if="${manageableExpenseIds.contains(expense.expenseId)}" class="row-actions">
+                                <a class="text-button"
+                                   th:href="@{'/group/' + ${groupId} + '/expense/' + ${expense.expenseId} + '/edit'}">
+                                    Edit expense
+                                </a>
+                                <form th:action="@{'/group/' + ${groupId} + '/expense/' + ${expense.expenseId} + '/delete'}"
+                                      method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <button class="text-button text-button-danger" type="submit"
+                                            onclick="return confirm('Delete this expense?')">Delete expense</button>
+                                </form>
+                            </div>
+                        </div>
                     </li>
                 </ul>
-                <p th:if="${expense.shares.isEmpty()}" class="status-message" role="alert">
-                    Legacy expense has no recorded shares; balance is incomplete.
-                </p>
-            </article>
-        </section>
+            </section>
 
-        <section class="content-section" aria-labelledby="balances-title">
-            <div class="settlements-heading">
-                <h2 class="section-heading" id="balances-title">Who Owes Whom</h2>
-                <form th:if="${canManageMembers and accountingComplete and !debts.isEmpty()}"
-                      th:action="@{'/group/' + ${groupId} + '/reminders'}"
-                      method="post" class="reminder-form">
-                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <button class="reminder-button reminder-button-primary" type="submit">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="3.5" y="5.5" width="17" height="13" rx="2"/>
-                            <path d="m4.5 7 7.5 6 7.5-6"/>
-                        </svg>
-                        <span>Remind All</span>
-                    </button>
-                </form>
-            </div>
-            <div th:if="${accountingError != null}" class="status-message" role="alert">
-                Financial records need review:
-                <span th:text="${accountingError}">Incomplete financial record</span>
-            </div>
-            <p th:if="${accountingComplete and debts.isEmpty()}" class="success-message status-message">
-                Everyone is settled.
-            </p>
-            <ul th:if="${accountingComplete and !debts.isEmpty()}" class="balance-list">
-                <li th:each="debt : ${debts}">
-                    <span class="group-debt-description">
-                        <strong th:text="${debt.debtor}">Person</strong> owes
-                        <strong th:text="${debt.creditor}">Person</strong>
-                        <span class="balance-negative">₹<span th:text="${#numbers.formatDecimal(debt.amount, 1, 2)}">0.00</span></span>
-                        in <span th:text="${debt.groupName}">Group</span>
-                    </span>
-                    <form th:if="${canManageMembers or debt.creditorId == session.loggedInUser.id}"
-                          th:action="@{'/group/' + ${groupId} + '/reminders'}"
-                          method="post" class="reminder-form">
+            <div class="group-aside">
+                <section class="panel" aria-labelledby="balances-title">
+                    <div class="panel-heading">
+                        <h2 id="balances-title">Who owes whom</h2>
+                        <form th:if="${canManageMembers and accountingComplete and !debts.isEmpty()}"
+                              th:action="@{'/group/' + ${groupId} + '/reminders'}"
+                              method="post" class="reminder-form">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button class="reminder-button reminder-button-primary" type="submit">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3.5" y="5.5" width="17" height="13" rx="2"/>
+                                    <path d="m4.5 7 7.5 6 7.5-6"/>
+                                </svg>
+                                <span>Remind All</span>
+                            </button>
+                        </form>
+                    </div>
+                    <div th:if="${accountingError != null}" class="status-message" role="alert">
+                        Financial records need review:
+                        <span th:text="${accountingError}">Incomplete financial record</span>
+                    </div>
+                    <p th:if="${accountingComplete and debts.isEmpty()}" class="status-message success-message">
+                        Everyone is settled.
+                    </p>
+                    <ul th:if="${accountingComplete and !debts.isEmpty()}" class="balance-list balance-list-stacked">
+                        <li th:each="debt : ${debts}">
+                            <div class="settlement-parties">
+                                <span class="settlement-names">
+                                    <strong th:text="${debt.debtor}">Person</strong>
+                                    <span>owes</span>
+                                    <strong th:text="${debt.creditor}">Person</strong>
+                                </span>
+                                <small th:text="${debt.groupName}">Group</small>
+                            </div>
+                            <div class="settlement-actions">
+                                <span class="money settlement-amount balance-negative">₹<span th:text="${#numbers.formatDecimal(debt.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                                <form th:if="${debt.debtorId == session.loggedInUser.id}"
+                                      th:action="@{'/group/' + ${groupId} + '/settlements/' + ${debt.creditorId}}"
+                                      method="post" class="payment-form"
+                                      th:data-creditor="${debt.creditor}"
+                                      th:data-group="${debt.groupName}"
+                                      th:data-amount="${#numbers.formatDecimal(debt.amount, 1, 2)}">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="transactionReference" value="">
+                                    <button class="pay-button" type="submit"><span>Pay</span></button>
+                                </form>
+                                <form th:if="${debt.creditorId == session.loggedInUser.id}"
+                                      th:action="@{'/group/' + ${groupId} + '/reminders'}"
+                                      method="post" class="reminder-form">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="debtorId" th:value="${debt.debtorId}">
+                                    <input type="hidden" name="creditorId" th:value="${debt.creditorId}">
+                                    <button class="reminder-button" type="submit">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <rect x="3.5" y="5.5" width="17" height="13" rx="2"/>
+                                            <path d="m4.5 7 7.5 6 7.5-6"/>
+                                        </svg>
+                                        <span>Send Reminder</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="panel" aria-labelledby="members-title">
+                    <div class="panel-heading">
+                        <h2 id="members-title">Members</h2>
+                    </div>
+                    <p th:if="${users.isEmpty()}" class="muted-copy">No members yet.</p>
+                    <ul th:unless="${users.isEmpty()}" class="member-list">
+                        <li th:each="user : ${users}"
+                            th:with="memberName=${user.fullName != null and !#strings.isEmpty(user.fullName) ? user.fullName : user.email}">
+                            <span class="avatar" aria-hidden="true"
+                                  th:text="${#strings.toUpperCase(#strings.substring(memberName, 0, 1))}">U</span>
+                            <span th:text="${memberName}">User</span>
+                        </li>
+                    </ul>
+
+                    <form th:if="${canManageMembers}" th:action="@{'/group/' + ${groupId} + '/add-member'}"
+                          method="post" class="inline-form" aria-labelledby="add-member-title">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <input type="hidden" name="debtorId" th:value="${debt.debtorId}">
-                        <input type="hidden" name="creditorId" th:value="${debt.creditorId}">
-                        <button class="reminder-button" type="submit">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <rect x="3.5" y="5.5" width="17" height="13" rx="2"/>
-                                <path d="m4.5 7 7.5 6 7.5-6"/>
-                            </svg>
-                            <span>Send Email Reminder</span>
-                        </button>
+                        <label id="add-member-title" for="userId">Add a member</label>
+                        <div class="inline-form-row">
+                            <select id="userId" name="userId" required>
+                                <option value="">Select user</option>
+                                <option th:each="u : ${allUsers}"
+                                        th:value="${u.id}"
+                                        th:text="${u.fullName != null and !#strings.isEmpty(u.fullName) ? u.fullName : u.email}">
+                                </option>
+                            </select>
+                            <button class="app-button-secondary" type="submit">Add member</button>
+                        </div>
                     </form>
-                </li>
-            </ul>
-        </section>
-
-        <section th:if="${canManageMembers}" class="content-section" aria-labelledby="add-member-title">
-            <h2 class="section-heading" id="add-member-title">Add a member</h2>
-            <form th:action="@{'/group/' + ${groupId} + '/add-member'}" method="post" class="app-form">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <div class="form-field">
-                    <label for="userId">Choose a person</label>
-                    <select id="userId" name="userId" required>
-                        <option value="">Select user</option>
-                        <option th:each="u : ${allUsers}"
-                                th:value="${u.id}"
-                                th:text="${u.fullName != null and !#strings.isEmpty(u.fullName) ? u.fullName : u.email}">
-                        </option>
-                    </select>
-                </div>
-                <div class="form-actions">
-                    <button class="app-button" type="submit">Add member</button>
-                </div>
-            </form>
-        </section>
-
-        <a class="back-link" th:href="@{/my-groups}">Back to my groups</a>
+                </section>
+            </div>
+        </div>
     </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>
 <script th:src="@{/js/reminders.js}" defer></script>
+<script th:src="@{/js/settlements.js}" defer></script>
 </body>
 </html>

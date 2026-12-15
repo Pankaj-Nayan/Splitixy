@@ -10,6 +10,7 @@ import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
 import org.eclipse.angus.mail.smtp.SMTPSenderFailedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
@@ -43,10 +44,12 @@ public class EmailReminderService {
     private final GroupMemberService groupMemberService;
     private final UserService userService;
     private final JavaMailSender mailSender;
+    private final boolean simulationMode;
     private final String senderAddress;
     private final String smtpUsername;
     private final String smtpPassword;
 
+    @Autowired
     public EmailReminderService(
             BalanceService balanceService,
             ExpenseGroupService expenseGroupService,
@@ -55,7 +58,8 @@ public class EmailReminderService {
             JavaMailSender mailSender,
             @Value("${splitixy.mail.from:}") String senderAddress,
             @Value("${spring.mail.username:}") String smtpUsername,
-            @Value("${spring.mail.password:}") String smtpPassword) {
+            @Value("${spring.mail.password:}") String smtpPassword,
+            @Value("${splitixy.mail.simulation-mode:true}") boolean simulationMode) {
         this.balanceService = balanceService;
         this.expenseGroupService = expenseGroupService;
         this.groupMemberService = groupMemberService;
@@ -64,6 +68,20 @@ public class EmailReminderService {
         this.senderAddress = senderAddress;
         this.smtpUsername = smtpUsername;
         this.smtpPassword = smtpPassword;
+        this.simulationMode = simulationMode;
+    }
+
+    public EmailReminderService(
+            BalanceService balanceService,
+            ExpenseGroupService expenseGroupService,
+            GroupMemberService groupMemberService,
+            UserService userService,
+            JavaMailSender mailSender,
+            String senderAddress,
+            String smtpUsername,
+            String smtpPassword) {
+        this(balanceService, expenseGroupService, groupMemberService, userService, mailSender,
+                senderAddress, smtpUsername, smtpPassword, false);
     }
 
     public int sendReminders(
@@ -124,6 +142,11 @@ public class EmailReminderService {
             }
         }
 
+        if (simulationMode) {
+            log.debug("Processed {} simulated reminder(s) for group {}.", selectedDebts.size(), groupId);
+            return selectedDebts.size();
+        }
+
         if (senderAddress == null || senderAddress.isBlank()) {
             throw new ReminderException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -143,7 +166,9 @@ public class EmailReminderService {
         int sent = 0;
         for (ReminderMail message : messages) {
             try {
-                mailSender.send(message.message());
+                if (!simulationMode) {
+                    mailSender.send(message.message());
+                }
                 sent++;
             } catch (MailException exception) {
                 log.warn("Reminder email delivery failed for group {} after {} of {} messages. "
@@ -158,6 +183,10 @@ public class EmailReminderService {
                                 + "group before retrying.";
                 throw new ReminderException(HttpStatus.BAD_GATEWAY, detail, exception);
             }
+        }
+        if (simulationMode) {
+            log.debug("Processed {} simulated reminder(s) for group {}.", selectedDebts.size(), groupId);
+            return selectedDebts.size();
         }
         return sent;
     }

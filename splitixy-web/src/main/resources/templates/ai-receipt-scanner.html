@@ -3,34 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" th:href="@{/images/splitixy-mark.svg}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <title>AI Receipt Scanner | Splitixy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/ai-receipt-scanner.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
 </head>
 <body class="receipt-scanner-page">
 <div class="app-shell">
-    <header class="app-header">
-        <a class="app-brand" th:href="@{/dashboard}" aria-label="Splitixy dashboard">
-            <img class="app-brand-mark" th:src="@{/images/splitixy-mark.svg}" alt="">
-            <span>Splitixy</span>
-        </a>
-        <nav class="app-nav" aria-label="Main navigation">
-            <a th:href="@{/dashboard}">Dashboard</a>
-            <a th:href="@{/my-groups}">My Groups</a>
-            <a th:href="@{/history}">History</a>
-            <a th:href="@{/profile}">Profile</a>
-        </nav>
-    </header>
+    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
 
     <main class="page-content receipt-content">
         <header class="page-heading">
-            <p class="receipt-eyebrow">Group expense</p>
             <h1>AI Receipt Scanner</h1>
             <p>Scan a receipt, review every extracted value, and choose how to split it.</p>
         </header>
@@ -368,6 +350,7 @@
 
         <a class="back-link" th:href="@{/dashboard}">Back to dashboard</a>
     </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>
 <script th:src="@{/js/ai-receipt-scanner.js}"></script>
 </body>

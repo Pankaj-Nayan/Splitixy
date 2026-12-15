@@ -157,6 +157,18 @@ class EmailReminderServiceTest {
         assertTrue(output.toString().contains("\tat "));
     }
 
+    @Test
+    void simulationModeSkipsSmtpAndReturnsProcessedCount() {
+        EmailReminderService simulated = new EmailReminderService(
+                balanceService, expenseGroupService, groupMemberService, userService,
+                mailSender, "", "smtp-user-secret", "test-secret", true);
+
+        int sent = simulated.sendReminders(7, 30, 20, user(20));
+
+        assertEquals(1, sent);
+        verifyNoInteractions(mailSender);
+    }
+
     private Debt debt(
             int debtorId,
             int creditorId,

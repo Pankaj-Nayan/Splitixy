@@ -120,6 +120,29 @@ public class SettlementPaymentService {
                 user.getId(), user.getId());
     }
 
+    public BalanceService.Debt getConfirmedDebt(Integer groupId, Integer payerId, Integer receiverId) {
+        if (payerId == null || payerId.equals(receiverId)) {
+            throw new PaymentException(HttpStatus.BAD_REQUEST, "A payment cannot be made to yourself.");
+        }
+        if (!expenseGroupRepository.existsById(groupId)
+                || !groupMemberService.isMember(groupId, payerId)
+                || !groupMemberService.isMember(groupId, receiverId)) {
+            throw new PaymentException(HttpStatus.FORBIDDEN,
+                    "This payment is not valid for both members of the group.");
+        }
+        try {
+            return balanceService.calculateDebts(groupId).stream()
+                    .filter(debt -> payerId.equals(debt.getDebtorId())
+                            && receiverId.equals(debt.getCreditorId()))
+                    .findFirst()
+                    .orElseThrow(() -> new PaymentException(HttpStatus.CONFLICT,
+                            "This outstanding debt no longer exists or is already settled."));
+        } catch (BalanceService.IncompleteExpenseDataException exception) {
+            throw new PaymentException(HttpStatus.CONFLICT,
+                    "The group balances need review before a payment can be processed.");
+        }
+    }
+
     public static class PaymentException extends RuntimeException {
         private final HttpStatus status;
 
@@ -133,4 +156,3 @@ public class SettlementPaymentService {
         }
     }
 }
-

@@ -18,9 +18,12 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = "#a99fb8";
     const chartColors = [
-        "#c3a5ed", "#8e69c6", "#d4bdf1", "#73509d", "#aa8ad0",
-        "#5f467d", "#e0d1f4", "#9574b9", "#49365f", "#b99cdd"
+        "#bba3ec", "#7c55cf", "#82bd98", "#d9a85c", "#6fa8c9",
+        "#df8080", "#e1d6f5", "#9a8fb0", "#5e8f73", "#a77a3d"
     ];
     const rows = [...document.querySelectorAll(".insights-table tbody tr")];
     const categories = rows.map((row) => ({
@@ -37,7 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     data: categories.map((item) => item.value),
                     backgroundColor: categories.map((_, index) =>
                         chartColors[index % chartColors.length]),
-                    borderColor: "#15111d",
+                    borderColor: "#1d1725",
                     borderWidth: 3,
                     hoverOffset: 8
                 }]
@@ -71,10 +74,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 datasets: [{
                     label: "Your share",
                     data: trendNodes.map((node) => Number(node.dataset.value)),
-                    borderColor: "#c3a5ed",
-                    backgroundColor: "rgba(142, 105, 198, .18)",
-                    pointBackgroundColor: "#e0d1f4",
-                    pointBorderColor: "#15111d",
+                    borderColor: "#9d80db",
+                    backgroundColor: "rgba(157, 128, 219, .12)",
+                    pointBackgroundColor: "#bba3ec",
+                    pointBorderColor: "#1d1725",
                     pointRadius: 4,
                     pointHoverRadius: 6,
                     borderWidth: 2,
@@ -99,14 +102,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 },
                 scales: {
                     x: {
-                        grid: { color: "rgba(155, 119, 184, .12)" },
-                        ticks: { color: "#a99bbe" }
+                        grid: { color: "rgba(70, 59, 85, .5)" },
+                        ticks: { color: "#a99fb8" }
                     },
                     y: {
                         beginAtZero: true,
-                        grid: { color: "rgba(155, 119, 184, .16)" },
+                        grid: { color: "rgba(70, 59, 85, .5)" },
                         ticks: {
-                            color: "#a99bbe",
+                            color: "#a99fb8",
                             callback: (value) => `₹${Number(value).toLocaleString("en-IN")}`
                         }
                     }

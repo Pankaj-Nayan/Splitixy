@@ -3,28 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" th:href="@{/images/splitixy-mark.svg}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <title>Expense History | Splitixy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
 </head>
 <body class="history-page">
 <div class="app-shell">
-    <header class="app-header">
-        <a class="app-brand" th:href="@{/dashboard}" aria-label="Splitixy dashboard">
-            <img class="app-brand-mark" th:src="@{/images/splitixy-mark.svg}" alt="">
-            <span>Splitixy</span>
-        </a>
-        <nav class="app-nav" aria-label="Main navigation">
-            <a th:href="@{/dashboard}">Dashboard</a>
-            <a th:href="@{/my-groups}">My Groups</a>
-            <a th:href="@{/profile}">Profile</a>
-        </nav>
-    </header>
+    <header th:replace="~{fragments/layout :: appHeader('history')}"></header>
 
     <main class="page-content">
         <header class="page-heading">
@@ -34,44 +18,64 @@
             <p>Review expenses, payers, splits, and the groups they belong to.</p>
         </header>
 
-        <p th:if="${history.isEmpty()}" class="status-message">
-            No expenses to show yet. Expenses you add will appear here.
-        </p>
+        <section class="panel">
+            <p th:if="${history.isEmpty()}" class="empty-state">
+                No expenses to show yet. Expenses you add will appear here.
+            </p>
 
-        <section th:each="expense : ${history}" class="expense-entry">
-            <h2>
-                <span th:text="${expense.description}">Expense</span>
-                <span>₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</span></span>
-            </h2>
-            <p>
-                <strong th:text="${expense.groupName}">Group</strong>
-                · Paid by <strong th:text="${expense.payerName}">Member</strong>
-                · <span th:text="${expense.splitType}">Split</span>
-                <span th:if="${expense.category != null}">
-                    · Category: <span th:text="${expense.category}">Category</span>
-                </span>
-                <span th:if="${expense.expenseDate != null}">
-                    · <time th:datetime="${expense.expenseDate}"
-                            th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy HH:mm')}">Date</time>
-                </span>
-            </p>
-            <p th:if="${expense.creatorName != null}">
-                Recorded by <span th:text="${expense.creatorName}">Member</span>
-            </p>
-            <p th:if="${expense.shares.isEmpty()}" class="status-message" role="alert">
-                Legacy expense shares are missing; it is excluded from reliable balance calculations.
-            </p>
-            <ul th:if="${!expense.shares.isEmpty()}">
-                <li th:each="share : ${expense.shares}">
-                    <span th:text="${share.memberName}">Member</span> share:
-                    ₹<span th:text="${#numbers.formatDecimal(share.amount, 1, 2)}">0.00</span>
+            <ul th:unless="${history.isEmpty()}" class="ledger">
+                <li th:each="expense : ${history}" class="expense-entry">
+                    <time class="expense-date" th:if="${expense.expenseDate != null}"
+                          th:datetime="${expense.expenseDate}">
+                        <span th:text="${#temporals.format(expense.expenseDate, 'dd')}">01</span>
+                        <small th:text="${#temporals.format(expense.expenseDate, 'MMM')}">Jan</small>
+                    </time>
+                    <span class="expense-date" th:if="${expense.expenseDate == null}" aria-hidden="true">–</span>
+                    <div class="expense-body">
+                        <div class="expense-title-row">
+                            <h2 th:text="${expense.description}">Expense</h2>
+                            <strong class="money expense-amount">₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                        </div>
+                        <p class="expense-meta">
+                            <a class="expense-group" th:href="@{'/group/' + ${expense.groupId}}"
+                               th:text="${expense.groupName}">Group</a>
+                            <span>Paid by <strong th:text="${expense.payerName}">Member</strong></span>
+                            <span class="tag" th:text="${#strings.capitalize(#strings.toLowerCase(expense.splitType)) + ' split'}">Split</span>
+                            <span class="tag" th:if="${expense.category != null}" th:text="${expense.category}">Category</span>
+                            <span th:if="${expense.creatorName != null}" class="expense-recorder">
+                                Recorded by <span th:text="${expense.creatorName}">Member</span>
+                            </span>
+                            <time th:if="${expense.expenseDate != null}" class="expense-time"
+                                  th:datetime="${expense.expenseDate}"
+                                  th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy HH:mm')}">Date</time>
+                        </p>
+                        <p th:if="${expense.shares.isEmpty()}" class="status-message" role="alert">
+                            Legacy expense shares are missing; it is excluded from reliable balance calculations.
+                        </p>
+                        <ul th:if="${!expense.shares.isEmpty()}" class="share-list" aria-label="Shares">
+                            <li th:each="share : ${expense.shares}">
+                                <span th:text="${share.memberName}">Member</span>
+                                <span class="money">₹<span th:text="${#numbers.formatDecimal(share.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                            </li>
+                        </ul>
+                        <div th:if="${manageableExpenseIds.contains(expense.expenseId)}" class="row-actions">
+                            <a class="text-button"
+                               th:href="@{'/group/' + ${expense.groupId} + '/expense/' + ${expense.expenseId} + '/edit'}">
+                                Edit expense
+                            </a>
+                            <form th:action="@{'/group/' + ${expense.groupId} + '/expense/' + ${expense.expenseId} + '/delete'}"
+                                  method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button class="text-button text-button-danger" type="submit"
+                                        onclick="return confirm('Delete this expense?')">Delete expense</button>
+                            </form>
+                        </div>
+                    </div>
                 </li>
             </ul>
-            <a th:href="@{'/group/' + ${expense.groupId}}">Open group</a>
         </section>
-
-        <a class="back-link" th:href="@{/dashboard}">Back to dashboard</a>
     </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>
 </body>
 </html>

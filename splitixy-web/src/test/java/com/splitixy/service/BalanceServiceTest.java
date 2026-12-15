@@ -6,10 +6,12 @@ import com.splitixy.entity.ExpenseSplit;
 import com.splitixy.entity.GroupMember;
 import com.splitixy.entity.GroupMemberId;
 import com.splitixy.entity.User;
+import com.splitixy.entity.PaymentSettlement;
 import com.splitixy.repository.ExpenseGroupRepository;
 import com.splitixy.repository.ExpenseSplitRepository;
 import com.splitixy.repository.GroupMemberRepository;
 import com.splitixy.repository.UserRepository;
+import com.splitixy.repository.PaymentSettlementRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +39,8 @@ class BalanceServiceTest {
     private UserRepository userRepository;
     @Mock
     private ExpenseGroupRepository expenseGroupRepository;
+    @Mock
+    private PaymentSettlementRepository paymentSettlementRepository;
 
     private BalanceService balanceService;
 
@@ -47,7 +51,8 @@ class BalanceServiceTest {
                 expenseSplitRepository,
                 groupMemberRepository,
                 userRepository,
-                expenseGroupRepository);
+                expenseGroupRepository,
+                paymentSettlementRepository);
         when(groupMemberRepository.findByIdGroupId(10))
                 .thenReturn(List.of(member(1), member(2)));
     }
@@ -142,6 +147,40 @@ class BalanceServiceTest {
                 new BigDecimal("100.00"),
                 debts.stream().map(BalanceService.Debt::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    @Test
+    void successfulPartialAndFullSettlementsReduceOutstandingDebt() {
+        mockNamesAndGroup();
+        Expense expense = expense(1, 1500, 1);
+        when(expenseService.getExpensesByGroup(10)).thenReturn(List.of(expense));
+        when(expenseSplitRepository.findByExpenseId(1))
+                .thenReturn(List.of(share(1, 750), share(2, 750)));
+
+        PaymentSettlement partial = new PaymentSettlement();
+        partial.setPayerId(2);
+        partial.setReceiverId(1);
+        partial.setAmount(new BigDecimal("300.00"));
+        partial.setStatus("SUCCESS");
+        when(paymentSettlementRepository.findByGroupIdAndStatusOrderBySettledAtDesc(10, "SUCCESS"))
+                .thenReturn(List.of(partial));
+
+        assertEquals(Map.of(1, new BigDecimal("450.00"), 2, new BigDecimal("-450.00")),
+                balanceService.calculateBalances(10));
+        assertEquals(new BigDecimal("450.00"),
+                balanceService.calculateDebts(10).getFirst().getAmount());
+
+        PaymentSettlement full = new PaymentSettlement();
+        full.setPayerId(2);
+        full.setReceiverId(1);
+        full.setAmount(new BigDecimal("450.00"));
+        full.setStatus("SUCCESS");
+        when(paymentSettlementRepository.findByGroupIdAndStatusOrderBySettledAtDesc(10, "SUCCESS"))
+                .thenReturn(List.of(partial, full));
+
+        assertEquals(Map.of(1, new BigDecimal("0.00"), 2, new BigDecimal("0.00")),
+                balanceService.calculateBalances(10));
+        assertTrue(balanceService.calculateDebts(10).isEmpty());
     }
 
     private GroupMember member(int userId) {

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title th:text="${budgetId != null ? 'Edit budget | Splitixy' : 'Create budget | Splitixy'}">Group budget | Splitixy</title>
+    <link rel="stylesheet" th:href="@{/css/group-budget.css}">
+</head>
+<body class="group-budget-page">
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+
+    <main class="page-content budget-page">
+        <header class="page-heading">
+            <a class="back-link" th:href="@{'/group/' + ${groupId}}" th:text="${group.groupName}">Group</a>
+            <h1 th:text="${budgetId != null ? 'Edit group budget' : 'Create group budget'}">Create group budget</h1>
+            <p>Set a period and optional category limits. Any unallocated amount remains available to the group.</p>
+        </header>
+
+        <div th:if="${error}" class="status-message" role="alert">
+            <span th:text="${error}">Budget could not be saved.</span>
+        </div>
+
+        <form th:action="${formAction}" method="post" class="app-form budget-form">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="budget-form-grid">
+                <div class="form-field budget-form-wide">
+                    <label for="name">Budget name</label>
+                    <input id="name" name="name" maxlength="100" required
+                           th:value="${nameValue}"
+                           placeholder="e.g. Summer trip">
+                </div>
+                <div class="form-field">
+                    <label for="totalAmount">Total budget (₹)</label>
+                    <input id="totalAmount" name="totalAmount" type="number" min="0.01"
+                           step="0.01" required
+                           th:value="${totalAmountValue}"
+                           placeholder="15000.00">
+                </div>
+                <div class="form-field">
+                    <label for="startDate">Start date</label>
+                    <input id="startDate" name="startDate" type="date" required
+                           th:value="${startDateValue}">
+                </div>
+                <div class="form-field">
+                    <label for="endDate">End date</label>
+                    <input id="endDate" name="endDate" type="date" required
+                           th:value="${endDateValue}">
+                </div>
+                <div class="form-field budget-form-wide">
+                    <label for="description">Description <span class="budget-optional">Optional</span></label>
+                    <textarea id="description" name="description" maxlength="1000" rows="3"
+                              placeholder="Add context for this budget"
+                              th:text="${descriptionValue}"></textarea>
+                </div>
+            </div>
+
+            <section class="budget-allocation-editor" aria-labelledby="allocation-title">
+                <div class="budget-section-heading">
+                    <h2 id="allocation-title">Category allocations</h2>
+                    <button class="app-button-secondary" id="addCategoryRow" type="button">Add category</button>
+                </div>
+                <p class="muted-copy">Use the same category names when recording expenses. Allocations may be less than the total budget.</p>
+                <div id="categoryRows" class="category-allocation-rows">
+                    <div th:each="row : ${categoryRows}" class="category-allocation-row">
+                        <div class="form-field">
+                            <label>Category</label>
+                            <input name="categoryName" maxlength="64" th:value="${row.name}"
+                                   placeholder="e.g. Food">
+                        </div>
+                        <div class="form-field">
+                            <label>Allocated amount (₹)</label>
+                            <input name="categoryAmount" type="number" min="0" step="0.01"
+                                   th:value="${row.amount}" placeholder="5000.00">
+                        </div>
+                        <button class="allocation-remove" type="button" aria-label="Remove category">×</button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="form-actions">
+                <button class="app-button" type="submit"
+                        th:text="${budgetId != null ? 'Save changes' : 'Create budget'}">Create budget</button>
+                <a class="app-button-secondary"
+                   th:href="@{'/group/' + ${groupId} + '/budgets'}">Cancel</a>
+            </div>
+        </form>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+<script th:src="@{/js/group-budget-form.js}" defer></script>
+</body>
+</html>

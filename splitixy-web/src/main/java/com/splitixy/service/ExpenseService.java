@@ -4,6 +4,7 @@ import com.splitixy.entity.Expense;
 import com.splitixy.entity.ExpenseGroup;
 import com.splitixy.entity.ExpenseSplit;
 import com.splitixy.entity.GroupMember;
+import com.splitixy.entity.GroupMemberId;
 import com.splitixy.entity.User;
 import com.splitixy.repository.ExpenseGroupRepository;
 import com.splitixy.repository.ExpenseRepository;
@@ -49,6 +50,24 @@ public class ExpenseService {
         this.userService = userService;
     }
 
+    @Transactional(readOnly = true)
+    public List<ExpenseGroup> getGroupsForUser(Integer userId) {
+        List<Integer> groupIds = groupMemberRepository.findByIdUserId(userId).stream()
+                .map(membership -> membership.getId().getGroupId())
+                .distinct()
+                .toList();
+        return expenseGroupRepository.findAllById(groupIds);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, BigDecimal> getExpenseShares(Integer expenseId) {
+        return expenseSplitRepository.findByExpenseId(expenseId).stream()
+                .collect(Collectors.toMap(
+                        ExpenseSplit::getUserId,
+                        ExpenseSplit::getAmountOwed,
+                        (first, ignored) -> first));
+    }
+
     @Transactional
     public Expense createExpense(
             Expense expense,
@@ -63,6 +82,63 @@ public class ExpenseService {
             String splitType,
             Map<Integer, BigDecimal> requestedShares,
             Set<Integer> requestedParticipants) {
+        Map<Integer, BigDecimal> shares =
+                prepareExpense(expense, splitType, requestedShares, requestedParticipants);
+        Expense savedExpense = expenseRepository.save(expense);
+        saveSplits(savedExpense, shares);
+        return savedExpense;
+    }
+
+    @Transactional
+    public Expense updateExpense(
+            Integer expenseId,
+            Integer userId,
+            Expense updatedExpense,
+            String splitType,
+            Map<Integer, BigDecimal> requestedShares) {
+        Expense existingExpense = expenseRepository.findById(expenseId)
+                .orElseThrow(() -> new IllegalArgumentException("Expense not found"));
+        requireExpenseManager(existingExpense, userId);
+        if (!groupMemberRepository.existsById(
+                new GroupMemberId(updatedExpense.getGroupId(), userId))) {
+            throw new IllegalArgumentException("You must belong to the selected group");
+        }
+        Map<Integer, BigDecimal> shares =
+                prepareExpense(updatedExpense, splitType, requestedShares, null);
+        updatedExpense.setExpenseId(expenseId);
+        updatedExpense.setCreatedBy(existingExpense.getCreatedBy());
+        Expense savedExpense = expenseRepository.save(updatedExpense);
+        expenseSplitRepository.deleteByExpenseId(expenseId);
+        saveSplits(savedExpense, shares);
+        return savedExpense;
+    }
+
+    @Transactional
+    public void deleteExpense(Integer expenseId, Integer userId) {
+        Expense expense = expenseRepository.findById(expenseId)
+                .orElseThrow(() -> new IllegalArgumentException("Expense not found"));
+        requireExpenseManager(expense, userId);
+        expenseSplitRepository.deleteByExpenseId(expenseId);
+        expenseRepository.delete(expense);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean canManageExpense(Integer expenseId, Integer userId) {
+        Expense expense = expenseRepository.findById(expenseId).orElse(null);
+        if (expense == null || !groupMemberRepository.existsById(
+                new GroupMemberId(expense.getGroupId(), userId))) {
+            return false;
+        }
+        ExpenseGroup group = expenseGroupRepository.findById(expense.getGroupId()).orElse(null);
+        return group != null && (Objects.equals(expense.getCreatedBy(), userId)
+                || Objects.equals(group.getCreatedBy(), userId));
+    }
+
+    private Map<Integer, BigDecimal> prepareExpense(
+            Expense expense,
+            String splitType,
+            Map<Integer, BigDecimal> requestedShares,
+            Set<Integer> requestedParticipants) {
         BigDecimal amount = normalizeAmount(expense.getAmount());
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("Expense amount must be positive");
@@ -72,6 +148,13 @@ public class ExpenseService {
         }
         if (expense.getDescription().trim().length() > 255) {
             throw new IllegalArgumentException("Description must be at most 255 characters");
+        }
+        if (expense.getCategory() != null) {
+            String category = expense.getCategory().trim();
+            if (category.length() > 64) {
+                throw new IllegalArgumentException("Category must be at most 64 characters");
+            }
+            expense.setCategory(category.isBlank() ? null : category);
         }
         if (!"EQUAL".equals(splitType) && !"CUSTOM".equals(splitType)) {
             throw new IllegalArgumentException("Select equal or custom split");
@@ -116,16 +199,31 @@ public class ExpenseService {
         expense.setAmount(amount);
         expense.setDescription(expense.getDescription().trim());
         expense.setSplitType(splitType);
-        Expense savedExpense = expenseRepository.save(expense);
+        return shares;
+    }
 
+    private void saveSplits(Expense expense, Map<Integer, BigDecimal> shares) {
         for (Map.Entry<Integer, BigDecimal> share : shares.entrySet()) {
             ExpenseSplit expenseSplit = new ExpenseSplit();
-            expenseSplit.setExpenseId(savedExpense.getExpenseId());
+            expenseSplit.setExpenseId(expense.getExpenseId());
             expenseSplit.setUserId(share.getKey());
             expenseSplit.setAmountOwed(share.getValue());
             expenseSplitRepository.save(expenseSplit);
         }
-        return savedExpense;
+    }
+
+    private void requireExpenseManager(Expense expense, Integer userId) {
+        if (!groupMemberRepository.existsById(
+                new GroupMemberId(expense.getGroupId(), userId))) {
+            throw new IllegalArgumentException("You are not a member of this group");
+        }
+        ExpenseGroup group = expenseGroupRepository.findById(expense.getGroupId())
+                .orElseThrow(() -> new IllegalArgumentException("Group not found"));
+        if (!Objects.equals(expense.getCreatedBy(), userId)
+                && !Objects.equals(group.getCreatedBy(), userId)) {
+            throw new IllegalArgumentException(
+                    "Only the expense creator or group creator can manage this expense");
+        }
     }
 
     public List<Expense> getExpensesByGroup(Integer groupId) {

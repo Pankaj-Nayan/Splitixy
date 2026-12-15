@@ -34,9 +34,9 @@ class EmailReminderControllerTest {
                 controller.sendReminder(7, null, null, session);
 
         assertEquals(HttpStatus.OK, individual.getStatusCode());
-        assertEquals("Email reminder sent.", individual.getBody().get("message"));
+        assertEquals("Reminder sent successfully!", individual.getBody().get("message"));
         assertEquals(HttpStatus.OK, bulk.getStatusCode());
-        assertEquals("2 email reminders sent.", bulk.getBody().get("message"));
+        assertEquals("Reminder sent successfully!", bulk.getBody().get("message"));
         verify(reminderService).sendReminders(7, 9, 5, user);
         verify(reminderService).sendReminders(7, null, null, user);
     }

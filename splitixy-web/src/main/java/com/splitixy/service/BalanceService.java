@@ -9,6 +9,7 @@ import com.splitixy.repository.ExpenseGroupRepository;
 import com.splitixy.repository.ExpenseSplitRepository;
 import com.splitixy.repository.GroupMemberRepository;
 import com.splitixy.repository.UserRepository;
+import com.splitixy.repository.PaymentSettlementRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,6 +33,7 @@ public class BalanceService {
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final ExpenseGroupRepository expenseGroupRepository;
+    private final PaymentSettlementRepository paymentSettlementRepository;
 
     public BalanceService(
             ExpenseService expenseService,
@@ -39,11 +41,24 @@ public class BalanceService {
             GroupMemberRepository groupMemberRepository,
             UserRepository userRepository,
             ExpenseGroupRepository expenseGroupRepository) {
+        this(expenseService, expenseSplitRepository, groupMemberRepository,
+                userRepository, expenseGroupRepository, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public BalanceService(
+            ExpenseService expenseService,
+            ExpenseSplitRepository expenseSplitRepository,
+            GroupMemberRepository groupMemberRepository,
+            UserRepository userRepository,
+            ExpenseGroupRepository expenseGroupRepository,
+            PaymentSettlementRepository paymentSettlementRepository) {
         this.expenseService = expenseService;
         this.expenseSplitRepository = expenseSplitRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.userRepository = userRepository;
         this.expenseGroupRepository = expenseGroupRepository;
+        this.paymentSettlementRepository = paymentSettlementRepository;
     }
 
     public Map<Integer, BigDecimal> calculateBalances(Integer groupId) {
@@ -91,6 +106,28 @@ public class BalanceService {
             balances.compute(
                     expense.getPaidBy(),
                     (id, balance) -> balance.add(amount));
+        }
+
+        if (paymentSettlementRepository != null) {
+            for (com.splitixy.entity.PaymentSettlement settlement :
+                    paymentSettlementRepository.findByGroupIdAndStatusOrderBySettledAtDesc(groupId, "SUCCESS")) {
+                BigDecimal amount = settlement.getAmount() == null
+                        ? ZERO
+                        : settlement.getAmount().setScale(2, RoundingMode.HALF_UP);
+                if (amount.signum() <= 0) {
+                    continue;
+                }
+                Integer payerId = settlement.getPayerId();
+                Integer receiverId = settlement.getReceiverId();
+                if (balances.containsKey(payerId)) {
+                    balances.compute(payerId,
+                            (id, balance) -> balance.add(amount));
+                }
+                if (balances.containsKey(receiverId)) {
+                    balances.compute(receiverId,
+                            (id, balance) -> balance.subtract(amount));
+                }
+            }
         }
 
         balances.replaceAll((id, amount) -> amount.setScale(2, RoundingMode.HALF_UP));
@@ -170,10 +207,12 @@ public class BalanceService {
         BigDecimal totalOwed = ZERO;
         BigDecimal totalReceivable = ZERO;
         List<Integer> validGroupIds = new ArrayList<>();
+        BigDecimal netBalance = ZERO;
         for (Integer groupId : groupIds) {
             try {
                 BigDecimal balance = calculateBalances(groupId).getOrDefault(userId, ZERO);
                 validGroupIds.add(groupId);
+                netBalance = netBalance.add(balance);
                 if (balance.signum() < 0) {
                     totalOwed = totalOwed.add(balance.negate());
                 } else {
@@ -201,7 +240,7 @@ public class BalanceService {
                 personalShares.setScale(2, RoundingMode.HALF_UP),
                 totalOwed.setScale(2, RoundingMode.HALF_UP),
                 totalReceivable.setScale(2, RoundingMode.HALF_UP),
-                totalPaid.subtract(personalShares).setScale(2, RoundingMode.HALF_UP),
+                netBalance.setScale(2, RoundingMode.HALF_UP),
                 complete);
     }
 

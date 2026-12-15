@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,7 +50,7 @@ class ExpenseServiceTest {
                 groupMemberRepository,
                 expenseGroupRepository,
                 userService);
-        when(groupMemberRepository.findByIdGroupId(10))
+        lenient().when(groupMemberRepository.findByIdGroupId(10))
                 .thenReturn(List.of(member(1), member(2)));
     }
 
@@ -72,6 +73,81 @@ class ExpenseServiceTest {
                 .map(amount -> amount.movePointRight(2).longValueExact())
                 .mapToLong(Long::longValue)
                 .sum());
+    }
+
+    @Test
+    void normalizesOptionalCategoryWithoutChangingExpenseAmountOrShares() {
+        Expense expense = expense("100.00", 1);
+        expense.setCategory("  Food  ");
+        mockExpenseSave();
+
+        Expense saved = expenseService.createExpense(expense, "EQUAL", Map.of());
+
+        assertEquals("Food", saved.getCategory());
+        assertEquals(new BigDecimal("100.00"), saved.getAmount());
+        verify(expenseSplitRepository, times(2)).save(any(ExpenseSplit.class));
+    }
+
+    @Test
+    void updatingExpenseReplacesSplitsAndPersistsNewGroupAndDate() {
+        Expense existing = expense("500.00", 1);
+        existing.setExpenseId(33);
+        existing.setCreatedBy(1);
+        when(groupMemberRepository.existsById(any())).thenReturn(true);
+        when(expenseRepository.findById(33)).thenReturn(Optional.of(existing));
+        when(expenseGroupRepository.findById(10)).thenReturn(Optional.of(group(10, 1)));
+        when(expenseRepository.save(any(Expense.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        Expense updated = expense("800.00", 1);
+        updated.setExpenseDate(java.time.LocalDate.of(2026, 12, 17).atStartOfDay());
+        updated.setCategory("Food");
+
+        Expense saved = expenseService.updateExpense(33, 1, updated, "EQUAL", Map.of());
+
+        assertEquals(33, saved.getExpenseId());
+        assertEquals(new BigDecimal("800.00"), saved.getAmount());
+        assertEquals(java.time.LocalDate.of(2026, 12, 17).atStartOfDay(),
+                saved.getExpenseDate());
+        assertEquals("Food", saved.getCategory());
+        verify(expenseSplitRepository).deleteByExpenseId(33);
+        verify(expenseSplitRepository, times(2)).save(any(ExpenseSplit.class));
+    }
+
+    @Test
+    void deletingExpenseRemovesItsSplitsAndExpenseRecord() {
+        Expense existing = expense("800.00", 1);
+        existing.setExpenseId(33);
+        existing.setCreatedBy(1);
+        when(groupMemberRepository.existsById(any())).thenReturn(true);
+        when(expenseRepository.findById(33)).thenReturn(Optional.of(existing));
+        when(expenseGroupRepository.findById(10)).thenReturn(Optional.of(group(10, 1)));
+
+        expenseService.deleteExpense(33, 1);
+
+        verify(expenseSplitRepository).deleteByExpenseId(33);
+        verify(expenseRepository).delete(existing);
+    }
+
+    @Test
+    void changingExpenseGroupPersistsNewGroupAndRebuildsSplitsForItsMembers() {
+        Expense existing = expense("500.00", 1);
+        existing.setExpenseId(33);
+        existing.setCreatedBy(1);
+        when(expenseRepository.findById(33)).thenReturn(Optional.of(existing));
+        when(expenseGroupRepository.findById(10)).thenReturn(Optional.of(group(10, 1)));
+        when(groupMemberRepository.existsById(any())).thenReturn(true);
+        when(groupMemberRepository.findByIdGroupId(20))
+                .thenReturn(List.of(member(20, 1), member(20, 3)));
+        when(expenseRepository.save(any(Expense.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        Expense updated = expense("500.00", 1);
+        updated.setGroupId(20);
+
+        Expense saved = expenseService.updateExpense(33, 1, updated, "EQUAL", Map.of());
+
+        assertEquals(20, saved.getGroupId());
+        verify(expenseSplitRepository).deleteByExpenseId(33);
+        verify(expenseSplitRepository, times(2)).save(any(ExpenseSplit.class));
     }
 
     @Test
@@ -172,9 +248,20 @@ class ExpenseServiceTest {
     }
 
     private GroupMember member(int userId) {
+        return member(10, userId);
+    }
+
+    private GroupMember member(int groupId, int userId) {
         GroupMember member = new GroupMember();
-        member.setId(new GroupMemberId(10, userId));
+        member.setId(new GroupMemberId(groupId, userId));
         return member;
+    }
+
+    private ExpenseGroup group(int groupId, int creatorId) {
+        ExpenseGroup group = new ExpenseGroup();
+        group.setGroupId(groupId);
+        group.setCreatedBy(creatorId);
+        return group;
     }
 
     private Expense expense(String amount, int payerId) {

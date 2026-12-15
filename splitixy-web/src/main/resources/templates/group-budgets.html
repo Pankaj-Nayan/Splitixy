@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title>Group Budgets | Splitixy</title>
+    <link rel="stylesheet" th:href="@{/css/group-budget.css}">
+</head>
+<body class="group-budget-page">
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+
+    <main class="page-content budget-page">
+        <header class="page-heading budget-heading">
+            <div>
+                <a class="back-link" th:href="@{'/group/' + ${groupId}}" th:text="${group.groupName}">Group</a>
+                <h1>Group budgets</h1>
+                <p>Shared spending plans and progress for this group.</p>
+            </div>
+            <a th:if="${canManage}" class="app-button"
+               th:href="@{'/group/' + ${groupId} + '/budgets/new'}">Create budget</a>
+        </header>
+
+        <div th:if="${param.error}" class="status-message" role="alert">
+            Only the group creator can manage budgets.
+        </div>
+
+        <section th:if="${budgets.isEmpty()}" class="budget-empty-state">
+            <span class="budget-empty-mark" aria-hidden="true">◇</span>
+            <h2>No budgets yet</h2>
+            <p th:if="${canManage}">Create a spending plan to start tracking this group’s expenses.</p>
+            <p th:unless="${canManage}">The group creator can add the first spending plan here.</p>
+            <a th:if="${canManage}" class="app-button"
+               th:href="@{'/group/' + ${groupId} + '/budgets/new'}">Create the first budget</a>
+        </section>
+
+        <section th:unless="${budgets.isEmpty()}" class="budget-list" aria-label="Group budgets">
+            <article th:each="budget : ${budgets}" class="budget-list-item">
+                <div class="budget-list-copy">
+                    <p class="budget-eyebrow"
+                       th:text="${#temporals.format(budget.startDate, 'dd MMM yyyy') + ' — ' + #temporals.format(budget.endDate, 'dd MMM yyyy')}">
+                        Budget period
+                    </p>
+                    <h2 th:text="${budget.budgetName}">Budget name</h2>
+                    <p th:if="${budget.description != null and !#strings.isEmpty(budget.description)}"
+                       th:text="${budget.description}">Description</p>
+                </div>
+                <div class="budget-list-amount">
+                    <span>Total budget</span>
+                    <strong>₹<span th:text="${#numbers.formatDecimal(budget.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                </div>
+                <div class="budget-list-actions">
+                    <a class="app-button-secondary"
+                       th:href="@{'/group/' + ${groupId} + '/budgets/' + ${budget.budgetId}}">View progress</a>
+                    <a th:if="${canManage}" class="app-button-secondary"
+                       th:href="@{'/group/' + ${groupId} + '/budgets/' + ${budget.budgetId} + '/edit'}">Edit</a>
+                </div>
+            </article>
+        </section>
+
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

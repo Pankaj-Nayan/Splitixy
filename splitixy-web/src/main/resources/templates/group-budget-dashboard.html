@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title th:text="${budget.budgetName + ' | Group budget | Splitixy'}">Group budget | Splitixy</title>
+    <link rel="stylesheet" th:href="@{/css/group-budget.css}">
+</head>
+<body class="group-budget-page">
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+
+    <main class="page-content budget-page">
+        <header class="page-heading budget-heading">
+            <div>
+                <a class="back-link" th:href="@{'/group/' + ${groupId}}" th:text="${group.groupName}">Group</a>
+                <h1 th:text="${budget.budgetName}">Budget</h1>
+                <p th:if="${budget.description != null and !#strings.isEmpty(budget.description)}"
+                   th:text="${budget.description}">Description</p>
+                <p>
+                    <time th:datetime="${budget.startDate}"
+                          th:text="${#temporals.format(budget.startDate, 'dd MMM yyyy')}">Start</time>
+                    <span> — </span>
+                    <time th:datetime="${budget.endDate}"
+                          th:text="${#temporals.format(budget.endDate, 'dd MMM yyyy')}">End</time>
+                </p>
+            </div>
+            <div class="budget-heading-actions">
+                <a class="app-button-secondary"
+                   th:href="@{'/group/' + ${groupId} + '/budgets'}">All budgets</a>
+                <a th:if="${summary.canManage}" class="app-button-secondary"
+                   th:href="@{'/group/' + ${groupId} + '/budgets/' + ${budget.budgetId} + '/edit'}">Edit budget</a>
+            </div>
+        </header>
+
+        <section class="budget-alerts" th:if="${!summary.activeAlerts.isEmpty()}"
+                 aria-label="Budget threshold alerts">
+            <article th:each="alert : ${summary.activeAlerts}" class="budget-alert"
+                     th:classappend="${alert.thresholdPercent >= 100 and summary.spent.compareTo(budget.totalAmount) > 0 ? 'budget-alert-exceeded' : ''}"
+                     role="status">
+                <strong th:text="${alert.thresholdPercent >= 100
+                    ? (summary.spent.compareTo(budget.totalAmount) > 0 ? 'Budget exceeded' : '100% budget used')
+                    : alert.thresholdPercent + '% budget used'}">
+                    Budget threshold reached
+                </strong>
+                <span th:if="${alert.thresholdPercent >= 100 and summary.spent.compareTo(budget.totalAmount) > 0}">
+                    Spending is above the planned limit. Review category usage and upcoming expenses.
+                </span>
+                <span th:unless="${alert.thresholdPercent >= 100 and summary.spent.compareTo(budget.totalAmount) > 0}">
+                    This group has reached a budget spending threshold.
+                </span>
+            </article>
+        </section>
+
+        <section class="budget-metric-grid" aria-label="Budget summary">
+            <article class="budget-metric">
+                <span>Total group budget</span>
+                <strong>₹<span th:text="${#numbers.formatDecimal(budget.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+            </article>
+            <article class="budget-metric">
+                <span>Amount spent</span>
+                <strong>₹<span th:text="${#numbers.formatDecimal(summary.spent, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+            </article>
+            <article class="budget-metric">
+                <span>Remaining budget</span>
+                <strong th:class="${summary.remaining.signum() < 0 ? 'budget-negative' : ''}">
+                    ₹<span th:text="${#numbers.formatDecimal(summary.remaining, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                </strong>
+            </article>
+            <article class="budget-metric">
+                <span>Consumed</span>
+                <strong><span th:text="${#numbers.formatDecimal(summary.percentConsumed, 1, 'COMMA', 2, 'POINT')}">0</span>%</strong>
+            </article>
+        </section>
+
+        <section class="budget-progress-panel">
+            <div class="budget-section-heading">
+                <div>
+                    <p class="budget-eyebrow">Current status</p>
+                    <h2 th:text="${summary.status}">On track</h2>
+                </div>
+                <span class="budget-average">
+                    Daily average ₹<span th:text="${#numbers.formatDecimal(summary.averageDailySpending, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                </span>
+            </div>
+            <div class="budget-progress-track" role="progressbar"
+                 aria-label="Overall budget utilization"
+                 th:attr="aria-valuenow=${summary.percentConsumed},aria-valuemin=0,aria-valuemax=100">
+                <span th:style="'--progress:' + ${summary.percentConsumed} + '%'"></span>
+            </div>
+            <p th:if="${!summary.hasExpenses}" class="muted-copy budget-empty-inline">
+                No expenses fall within this budget period yet. New group expenses in this date range will appear here.
+            </p>
+        </section>
+
+        <section class="budget-category-section" aria-labelledby="category-progress-title">
+            <div class="budget-section-heading">
+                <div>
+                    <h2 id="category-progress-title">Category allocations</h2>
+                </div>
+            </div>
+            <p th:if="${summary.categories.isEmpty()}" class="budget-empty-state budget-empty-compact">
+                No category allocations are set. The full budget remains unallocated.
+            </p>
+            <div th:unless="${summary.categories.isEmpty()}" class="budget-category-list">
+                <article th:each="category : ${summary.categories}" class="budget-category-row">
+                    <div class="budget-category-heading">
+                        <strong th:text="${category.name}">Food</strong>
+                        <span>
+                            ₹<span th:text="${#numbers.formatDecimal(category.spent, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            <span th:if="${category.allocated.signum() > 0}">
+                                / ₹<span th:text="${#numbers.formatDecimal(category.allocated, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </span>
+                        </span>
+                    </div>
+                    <div class="budget-progress-track category-progress-track"
+                         th:if="${category.allocated.signum() > 0}">
+                        <span th:style="'--progress:' + ${category.percentConsumed} + '%'"></span>
+                    </div>
+                    <p th:if="${category.allocated.signum() == 0}" class="budget-category-unallocated">
+                        Spending has no matching category allocation.
+                    </p>
+                    <p th:if="${category.allocated.signum() > 0}" class="budget-category-percent">
+                        <span th:text="${#numbers.formatDecimal(category.percentConsumed, 1, 'COMMA', 2, 'POINT')}">0</span>% used
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <section class="budget-chart-grid" aria-label="Budget charts">
+            <article class="budget-chart-panel">
+                <div class="budget-section-heading">
+                    <div>
+                        <h2>Category breakdown</h2>
+                    </div>
+                </div>
+                <p th:if="${!summary.hasExpenses}" class="muted-copy">A category chart will appear after the first expense.</p>
+                <div th:if="${summary.hasExpenses}" class="budget-chart-wrap">
+                    <canvas id="categoryChart" aria-label="Category spending doughnut chart"></canvas>
+                </div>
+            </article>
+            <article class="budget-chart-panel">
+                <div class="budget-section-heading">
+                    <div>
+                        <h2>Budget versus actual</h2>
+                    </div>
+                </div>
+                <div class="budget-chart-wrap">
+                    <canvas id="budgetChart" aria-label="Budget versus actual spending bar chart"></canvas>
+                </div>
+            </article>
+            <article class="budget-chart-panel budget-chart-wide">
+                <div class="budget-section-heading">
+                    <div>
+                        <h2>Spending history</h2>
+                    </div>
+                </div>
+                <div class="budget-chart-wrap budget-trend-wrap">
+                    <canvas id="trendChart" aria-label="Spending trend line chart"></canvas>
+                </div>
+            </article>
+        </section>
+
+        <section th:if="${summary.canManage}" class="budget-danger-zone">
+            <form th:action="@{'/group/' + ${groupId} + '/budgets/' + ${budget.budgetId} + '/delete'}"
+                  method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="app-button-secondary budget-delete-button" type="submit"
+                        onclick="return confirm('Delete this group budget and its category allocations?')">
+                    Delete budget
+                </button>
+            </form>
+        </section>
+
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    window.groupBudgetChartData = {
+        categoryLabels: [[${categoryLabels}]],
+        categoryValues: [[${categoryValues}]],
+        trendLabels: [[${trendLabels}]],
+        trendValues: [[${trendValues}]],
+        budgetAmount: [[${budget.totalAmount}]],
+        spentAmount: [[${summary.spent}]]
+    };
+</script>
+<script th:src="@{/js/group-budget.js}" defer></script>
+</body>
+</html>

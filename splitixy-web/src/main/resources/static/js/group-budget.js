@@ -4,9 +4,11 @@
         return;
     }
 
-    Chart.defaults.color = "#a99bbe";
-    Chart.defaults.borderColor = "rgba(155, 119, 184, 0.2)";
-    const palette = ["#c3a5ed", "#9d75c8", "#76509e", "#d9c6f5", "#684080", "#a99bbe"];
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = "#a99fb8";
+    Chart.defaults.borderColor = "rgba(70, 59, 85, 0.5)";
+    const palette = ["#bba3ec", "#7c55cf", "#82bd98", "#d9a85c", "#6fa8c9", "#df8080", "#9a8fb0"];
 
     const categoryCanvas = document.getElementById("categoryChart");
     if (categoryCanvas && data.categoryLabels.length > 0) {
@@ -17,7 +19,7 @@
                 datasets: [{
                     data: data.categoryValues,
                     backgroundColor: data.categoryLabels.map((_, index) => palette[index % palette.length]),
-                    borderColor: "#100d16",
+                    borderColor: "#1d1725",
                     borderWidth: 3
                 }]
             },
@@ -39,8 +41,8 @@
                 labels: ["Budget", "Actual spending"],
                 datasets: [{
                     data: [data.budgetAmount, data.spentAmount],
-                    backgroundColor: ["rgba(157, 117, 200, 0.55)", "rgba(195, 165, 237, 0.8)"],
-                    borderColor: ["#9d75c8", "#c3a5ed"],
+                    backgroundColor: ["rgba(157, 128, 219, 0.25)", "rgba(187, 163, 236, 0.75)"],
+                    borderColor: ["#9d80db", "#bba3ec"],
                     borderWidth: 1,
                     borderRadius: 0
                 }]
@@ -63,9 +65,9 @@
                 datasets: [{
                     label: "Group spending",
                     data: data.trendValues,
-                    borderColor: "#c3a5ed",
-                    backgroundColor: "rgba(157, 117, 200, 0.16)",
-                    pointBackgroundColor: "#c3a5ed",
+                    borderColor: "#9d80db",
+                    backgroundColor: "rgba(157, 128, 219, 0.12)",
+                    pointBackgroundColor: "#bba3ec",
                     pointRadius: data.trendLabels.length > 30 ? 0 : 3,
                     tension: 0.25,
                     fill: true

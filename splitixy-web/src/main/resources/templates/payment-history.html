@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title>Payment History | Splitixy</title>
+</head>
+<body class="history-page">
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: appHeader('payments')}"></header>
+    <main class="page-content">
+        <header class="page-heading">
+            <h1>Payment History</h1>
+            <p>Simulated settlements where you paid or received money.</p>
+        </header>
+
+        <p th:if="${settlements.isEmpty()}" class="empty-state">No simulated payments yet.</p>
+        <section th:unless="${settlements.isEmpty()}" class="panel table-scroll">
+            <table class="data-table payment-table">
+                <thead>
+                <tr>
+                    <th scope="col">Payment</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Reference</th>
+                    <th scope="col" class="num">Amount</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="settlement : ${settlements}" class="payment-history-row">
+                    <td>
+                        <strong th:text="${settlement.payerId == currentUserId
+                            ? 'Paid to ' + userNames.get(settlement.receiverId)
+                            : 'Received from ' + userNames.get(settlement.payerId)}">Payment party</strong>
+                        <small th:text="${groupNames.get(settlement.groupId)}">Group</small>
+                    </td>
+                    <td><time th:text="${#temporals.format(settlement.settledAt, 'dd MMM yyyy HH:mm')}">Date</time></td>
+                    <td><span th:text="${#strings.capitalize(#strings.toLowerCase(settlement.status))}" class="status-pill status-pill-success">Success</span></td>
+                    <td><code th:text="${settlement.transactionReference}">Reference</code></td>
+                    <td class="num">
+                        <strong class="money"
+                                th:classappend="${settlement.payerId == currentUserId} ? 'balance-negative' : 'balance-positive'"
+                                th:text="'₹' + ${#numbers.formatDecimal(settlement.amount, 1, 'COMMA', 2, 'POINT')}">₹0.00</strong>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+        <p class="muted-copy">Simulated payments only. No real money is transferred.</p>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>
+

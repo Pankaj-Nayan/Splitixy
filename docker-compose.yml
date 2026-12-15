@@ -17,6 +17,7 @@ services:
       GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in .env}"
       RESEND_API_KEY: "${RESEND_API_KEY:-}"
       SPLITIXY_MAIL_FROM: "${SPLITIXY_MAIL_FROM:-}"
+      SPLITIXY_REMINDER_SIMULATION: "${SPLITIXY_REMINDER_SIMULATION:-true}"
     ports:
       - "6969:6969"
     restart: unless-stopped

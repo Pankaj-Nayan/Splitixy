@@ -87,7 +87,7 @@ public class AiExpenseAssistantService {
                 ? extraction.totalAmount().trim()
                 : "";
         if (amount.isBlank()) {
-            issues.add("Enter a positive total amount with no more than two decimal places.");
+            issues.add("Enter a positive amount with no more than two decimal places.");
         }
 
         String currency = valueOrEmpty(extraction.currency()).toUpperCase(Locale.ROOT);

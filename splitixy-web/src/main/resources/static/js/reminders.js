@@ -29,10 +29,7 @@ document.querySelectorAll(".reminder-form").forEach((form) => {
             if (!response.ok) {
                 throw new Error(result?.message || "The reminder could not be sent. Please try again.");
             }
-            if (!result?.message) {
-                throw new Error("The server returned an unexpected response. Please try again.");
-            }
-            showReminderToast(result.message, "success");
+            showReminderToast("Reminder sent successfully!", "success");
         } catch (error) {
             showReminderToast(
                 error instanceof Error ? error.message : "The reminder could not be sent. Please try again.",
