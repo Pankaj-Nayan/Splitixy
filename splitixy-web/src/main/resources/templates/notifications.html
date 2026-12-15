@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title>Notifications | Splitixy</title>
+</head>
+<body class="notifications-page">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome('notifications')}"></th:block>
+
+    <main id="main-content" class="page-content">
+        <header th:replace="~{fragments/layout :: pageHeader('Notifications', 'What needs your attention, worked out from your groups right now.', null, null)}"></header>
+
+        <section th:if="${notifications.isEmpty()}" class="empty-state">
+            <svg class="empty-state-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="20" cy="20" r="13"/><path d="m14 20 4 4 8-8"/></svg>
+            <h2>Nothing needs you</h2>
+            <p>Budget alerts, due recurring expenses and unsettled balances will show up here.</p>
+        </section>
+
+        <section th:unless="${notifications.isEmpty()}" class="panel" aria-label="Notifications">
+            <ul class="data-list notification-list">
+                <li th:each="item : ${notifications}" class="data-row-link notification"
+                    th:classappend="'notification-' + ${#strings.toLowerCase(item.severity.name())}">
+                    <span class="notification-icon" aria-hidden="true" th:switch="${item.kind.name()}">
+                        <th:block th:case="'BUDGET'"><svg th:replace="~{fragments/layout :: icon('wallet')}"></svg></th:block>
+                        <th:block th:case="'RECURRING'"><svg th:replace="~{fragments/layout :: icon('repeat')}"></svg></th:block>
+                        <th:block th:case="'ACCOUNTING'"><svg th:replace="~{fragments/layout :: icon('alert')}"></svg></th:block>
+                        <th:block th:case="*"><svg th:replace="~{fragments/layout :: icon('card')}"></svg></th:block>
+                    </span>
+                    <span class="data-row-main">
+                        <a class="data-row-title" th:href="@{${item.href}}" th:text="${item.title}">Title</a>
+                        <span class="data-row-meta" th:text="${item.detail}">Detail</span>
+                    </span>
+                    <span th:if="${item.amount != null}" class="money">₹<span th:text="${#numbers.formatDecimal(item.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                    <span class="badge"
+                          th:classappend="${item.severity.name() == 'DANGER'} ? 'badge-danger' : (${item.severity.name() == 'WARNING'} ? 'badge-warning' : 'badge-accent')"
+                          th:text="${item.severity.name() == 'DANGER'} ? 'Action needed' : (${item.severity.name() == 'WARNING'} ? 'Attention' : 'Info')">Info</span>
+                </li>
+            </ul>
+        </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

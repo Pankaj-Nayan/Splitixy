@@ -41,6 +41,7 @@ public class SpendingInsightsController {
             @RequestParam(defaultValue = "this-month") String period,
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate,
+            @RequestParam(required = false) String view,
             HttpSession session,
             Model model) {
         User user = sessionUser(session);
@@ -49,7 +50,19 @@ public class SpendingInsightsController {
         }
         Selection selection = resolveSelection(period, startDate, endDate);
         addPageModel(user.getId(), selection, model);
+        // Same data, two sidebar entries: "Analytics" (charts) and "Smart Spending Insights" (AI view).
+        model.addAttribute("insightsView", "ai".equals(view) ? "ai" : "analytics");
+        model.addAttribute("navActive", "ai".equals(view) ? "insights" : "analytics");
         return VIEW;
+    }
+
+    public String page(
+            String period,
+            String startDate,
+            String endDate,
+            HttpSession session,
+            Model model) {
+        return page(period, startDate, endDate, null, session, model);
     }
 
     @PostMapping("/spending-insights/ai")

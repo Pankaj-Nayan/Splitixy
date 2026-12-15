@@ -8,8 +8,8 @@
 </head>
 <body class="history-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('payments')}"></header>
-    <main class="page-content">
+    <th:block th:replace="~{fragments/layout :: appChrome('payments')}"></th:block>
+    <main id="main-content" class="page-content">
         <header class="page-heading">
             <h1>Payment History</h1>
             <p>Simulated settlements where you paid or received money.</p>

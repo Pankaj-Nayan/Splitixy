@@ -15,32 +15,115 @@
     <link rel="stylesheet" th:href="@{/css/tokens.css}">
     <link rel="stylesheet" th:href="@{/css/components.css}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/layout.css}">
+    <script th:src="@{/js/app-shell.js}" defer></script>
 </th:block>
 
-<!--/* Signed-in navigation. Pass the active section: dashboard, groups, history, payments, insights, profile. */-->
-<header th:fragment="appHeader(active)" class="app-header">
-    <div class="app-header-inner">
-        <a class="app-brand" th:href="@{/dashboard}" aria-label="Splitixy dashboard">
+<!--/*
+    Signed-in chrome: mobile top bar + sidebar navigation.
+    Usage: <th:block th:replace="~{fragments/layout :: appChrome('dashboard')}"></th:block>
+    Active keys: dashboard, groups, expenses, trips, recurring, budgets, analytics, payments,
+                 assistant, scanner, insights, notifications, profile, settings.
+*/-->
+<th:block th:fragment="appChrome(active)">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="topbar">
+        <button type="button" class="topbar-menu btn btn-ghost btn-icon btn-sm" data-sidebar-open
+                aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation">
+            <svg th:replace="~{fragments/layout :: icon('menu')}"></svg>
+        </button>
+        <a class="topbar-brand" th:href="@{/dashboard}" aria-label="Splitixy dashboard">
             <img th:src="@{/images/brand/splitixy-wordmark.svg}" alt="" width="112" height="29">
         </a>
-        <nav class="app-nav" aria-label="Main navigation">
-            <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'is-active'"
-               th:attr="aria-current=${active == 'dashboard'} ? 'page' : null">Dashboard</a>
-            <a th:href="@{/my-groups}" th:classappend="${active == 'groups'} ? 'is-active'"
-               th:attr="aria-current=${active == 'groups'} ? 'page' : null">Groups</a>
-            <a th:href="@{/history}" th:classappend="${active == 'history'} ? 'is-active'"
-               th:attr="aria-current=${active == 'history'} ? 'page' : null">History</a>
-            <a th:href="@{/payment-history}" th:classappend="${active == 'payments'} ? 'is-active'"
-               th:attr="aria-current=${active == 'payments'} ? 'page' : null">Payments</a>
-            <a th:href="@{/spending-insights}" th:classappend="${active == 'insights'} ? 'is-active'"
-               th:attr="aria-current=${active == 'insights'} ? 'page' : null">Insights</a>
-            <a th:href="@{/profile}" th:classappend="${active == 'profile'} ? 'is-active'"
-               th:attr="aria-current=${active == 'profile'} ? 'page' : null">Profile</a>
+    </header>
+
+    <div class="sidebar-scrim" data-sidebar-close hidden></div>
+
+    <aside class="sidebar" id="app-sidebar" aria-label="Main navigation">
+        <div class="sidebar-head">
+            <a class="sidebar-brand" th:href="@{/dashboard}" aria-label="Splitixy dashboard">
+                <img class="sidebar-wordmark" th:src="@{/images/brand/splitixy-wordmark.svg}" alt="" width="112" height="29">
+                <img class="sidebar-symbol" th:src="@{/images/brand/splitixy-symbol.svg}" alt="" width="28" height="28">
+            </a>
+            <button type="button" class="sidebar-close btn btn-ghost btn-icon btn-sm" data-sidebar-close
+                    aria-label="Close navigation">
+                <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <p class="sidebar-group-label" id="nav-main">Main</p>
+            <ul aria-labelledby="nav-main">
+                <li th:replace="~{fragments/layout :: navLink('dashboard', @{/dashboard}, 'Dashboard', 'dashboard', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('groups', @{/my-groups}, 'Groups', 'users', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('expenses', @{/history}, 'Expenses', 'receipt', ${active})}"></li>
+            </ul>
+
+            <p class="sidebar-group-label" id="nav-finance">Financial management</p>
+            <ul aria-labelledby="nav-finance">
+                <li th:replace="~{fragments/layout :: navLink('budgets', @{/budgets}, 'Budgets', 'wallet', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('analytics', @{/spending-insights}, 'Analytics', 'chart', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('payments', @{/payment-history}, 'Payment history', 'card', ${active})}"></li>
+            </ul>
+
+            <p class="sidebar-group-label" id="nav-ai">AI features</p>
+            <ul aria-labelledby="nav-ai">
+                <li th:replace="~{fragments/layout :: navLink('assistant', @{/expense-assistant}, 'AI Expense Assistant', 'sparkles', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('scanner', @{/receipt-scanner}, 'AI Receipt Scanner', 'scan', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('insights', @{/spending-insights(view='ai')}, 'Smart Spending Insights', 'bulb', ${active})}"></li>
+            </ul>
+
+            <p class="sidebar-group-label" id="nav-account">Account</p>
+            <ul aria-labelledby="nav-account">
+                <li th:replace="~{fragments/layout :: navLink('notifications', @{/notifications}, 'Notifications', 'bell', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('profile', @{/profile}, 'Profile', 'user', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('settings', @{/settings}, 'Settings', 'settings', ${active})}"></li>
+            </ul>
         </nav>
-        <form th:action="@{/logout}" method="post" class="app-logout">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-            <button type="submit" class="text-button">Log out</button>
-        </form>
+
+        <div class="sidebar-foot">
+            <div class="sidebar-user" th:if="${session.loggedInUser != null}">
+                <span class="avatar" aria-hidden="true"
+                      th:text="${#strings.isEmpty(session.loggedInUser.fullName) ? '?' : #strings.toUpperCase(#strings.substring(session.loggedInUser.fullName, 0, 1))}">A</span>
+                <span class="sidebar-user-name" th:text="${session.loggedInUser.fullName}">Member</span>
+            </div>
+            <form th:action="@{/logout}" method="post" class="sidebar-logout">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="sidebar-link" title="Log out">
+                    <svg th:replace="~{fragments/layout :: icon('logout')}"></svg>
+                    <span class="sidebar-label">Log out</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+</th:block>
+
+<!--/* One sidebar link. The active state is driven by the page's active key. */-->
+<li th:fragment="navLink(key, href, label, iconName, active)">
+    <a class="sidebar-link" th:href="${href}" th:title="${label}"
+       th:classappend="${key == active} ? 'is-active'"
+       th:attr="aria-current=${key == active} ? 'page' : null">
+        <svg th:replace="~{fragments/layout :: icon(${iconName})}"></svg>
+        <span class="sidebar-label" th:text="${label}">Label</span>
+    </a>
+</li>
+
+<!--/*
+    Page header: serif title, optional italic subtitle, optional primary action.
+    Usage: <header th:replace="~{fragments/layout :: pageHeader('Groups', 'Everyone you split with', @{/create-group}, 'Create group')}"></header>
+    Pass null for subtitle / action to omit them.
+*/-->
+<header th:fragment="pageHeader(title, subtitle, actionHref, actionLabel)" class="page-header">
+    <div class="page-header-copy">
+        <h1 th:text="${title}">Title</h1>
+        <p class="page-subtitle" th:if="${subtitle != null}" th:text="${subtitle}">Subtitle</p>
+    </div>
+    <div class="page-header-actions" th:if="${actionHref != null}">
+        <a class="btn btn-primary" th:href="${actionHref}">
+            <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>
+            <span th:text="${actionLabel}">Action</span>
+        </a>
     </div>
 </header>
 
@@ -52,7 +135,7 @@
         </a>
         <nav class="app-nav app-nav-public" aria-label="Account">
             <a th:if="${page != 'login'}" th:href="@{/login}">Log in</a>
-            <a th:if="${page != 'register'}" class="app-button app-button-sm" th:href="@{/register}">Create account</a>
+            <a th:if="${page != 'register'}" class="btn btn-primary btn-sm" th:href="@{/register}">Create account</a>
         </nav>
     </div>
 </header>
@@ -66,6 +149,34 @@
         <span>Payments in Splitixy are simulated. No real money is transferred.</span>
     </div>
 </footer>
+
+<!--/* Icon set: Lucide-style 24px strokes, rendered inline. */-->
+<svg th:fragment="icon(name)" class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+     th:switch="${name}">
+    <th:block th:case="'dashboard'"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></th:block>
+    <th:block th:case="'users'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></th:block>
+    <th:block th:case="'receipt'"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/></th:block>
+    <th:block th:case="'plane'"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></th:block>
+    <th:block th:case="'repeat'"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></th:block>
+    <th:block th:case="'wallet'"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></th:block>
+    <th:block th:case="'chart'"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></th:block>
+    <th:block th:case="'card'"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></th:block>
+    <th:block th:case="'sparkles'"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4"/></th:block>
+    <th:block th:case="'scan'"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></th:block>
+    <th:block th:case="'bulb'"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></th:block>
+    <th:block th:case="'bell'"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></th:block>
+    <th:block th:case="'user'"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></th:block>
+    <th:block th:case="'settings'"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></th:block>
+    <th:block th:case="'menu'"><path d="M4 6h16M4 12h16M4 18h16"/></th:block>
+    <th:block th:case="'x'"><path d="M18 6 6 18M6 6l12 12"/></th:block>
+    <th:block th:case="'logout'"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></th:block>
+    <th:block th:case="'plus'"><path d="M5 12h14M12 5v14"/></th:block>
+    <th:block th:case="'calendar'"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></th:block>
+    <th:block th:case="'alert'"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></th:block>
+    <th:block th:case="'arrow-right'"><path d="M5 12h14M12 5l7 7-7 7"/></th:block>
+    <th:block th:case="'check'"><path d="M20 6 9 17l-5-5"/></th:block>
+    <th:block th:case="*"><circle cx="12" cy="12" r="3"/></th:block>
+</svg>
 
 </body>
 </html>

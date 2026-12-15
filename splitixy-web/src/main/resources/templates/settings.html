@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title>Settings | Splitixy</title>
+</head>
+<body class="settings-page">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome('settings')}"></th:block>
+
+    <main id="main-content" class="page-content">
+        <header th:replace="~{fragments/layout :: pageHeader('Settings', 'How your account and Splitixy are set up.', null, null)}"></header>
+
+        <section class="panel" aria-labelledby="account-title">
+            <div class="panel-heading">
+                <h2 id="account-title">Account</h2>
+                <a class="btn btn-ghost btn-sm" th:href="@{/profile}">Edit profile</a>
+            </div>
+            <dl class="figure-list">
+                <div><dt>Name</dt><dd th:text="${account.fullName}">Name</dd></div>
+                <div><dt>Email</dt><dd th:text="${account.email}">email</dd></div>
+                <div>
+                    <dt>Sign-in methods</dt>
+                    <dd class="settings-badges">
+                        <span th:if="${hasPassword}" class="badge">Email &amp; password</span>
+                        <span th:each="provider : ${providers}" class="badge badge-accent"
+                              th:text="${provider == 'github' ? 'GitHub' : (provider == 'google' ? 'Google' : provider)}">GitHub</span>
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="panel" aria-labelledby="money-title">
+            <div class="panel-heading">
+                <h2 id="money-title">Money</h2>
+            </div>
+            <dl class="figure-list">
+                <div>
+                    <dt>Currency</dt>
+                    <dd th:text="${currency} + ' (₹)'">INR (₹)</dd>
+                </div>
+            </dl>
+            <p class="form-hint">Balances, budgets and analytics are calculated in Indian rupees. Other currencies aren’t supported yet, so there is nothing to change here.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="reminders-title">
+            <div class="panel-heading">
+                <h2 id="reminders-title">Email reminders</h2>
+            </div>
+            <dl class="figure-list">
+                <div>
+                    <dt>Delivery</dt>
+                    <dd>
+                        <span th:if="${reminderSimulation}" class="badge badge-warning">Simulated</span>
+                        <span th:unless="${reminderSimulation}" class="badge badge-success">Sent by email</span>
+                    </dd>
+                </div>
+            </dl>
+            <p class="form-hint" th:if="${reminderSimulation}">This server is in simulation mode: reminders you send are logged instead of emailed. The server administrator controls this with <code>SPLITIXY_REMINDER_SIMULATION</code>.</p>
+            <p class="form-hint" th:unless="${reminderSimulation}">Reminders you send to members who owe you are delivered by email.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="session-title">
+            <div class="panel-heading">
+                <h2 id="session-title">Session</h2>
+            </div>
+            <form th:action="@{/logout}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-ghost">Log out of this device</button>
+            </form>
+        </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

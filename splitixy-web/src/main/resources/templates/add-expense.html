@@ -8,9 +8,9 @@
 </head>
 <body class="add-expense-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('expenses')}"></th:block>
 
-    <main class="page-content">
+    <main id="main-content" class="page-content">
         <header class="page-heading">
             <h1 th:text="${expenseId != null ? 'Edit an expense' : 'Add an expense'}">Add an expense</h1>
             <p>Record what was paid, when it happened, and how the group should split it.</p>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title th:text="${pageTitle} + ' | Splitixy'">Choose a group | Splitixy</title>
+</head>
+<body class="choose-group-page">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome(${navActive})}"></th:block>
+
+    <main id="main-content" class="page-content page-content-narrow">
+        <header th:replace="~{fragments/layout :: pageHeader(${pageTitle}, ${pageSubtitle}, null, null)}"></header>
+
+        <section th:if="${groups.isEmpty()}" class="empty-state">
+            <svg class="empty-state-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="15" cy="20" r="9"/><circle cx="25" cy="20" r="9"/></svg>
+            <h2>You’re not in a group yet</h2>
+            <p>Expenses are shared inside a group. Create one and invite the people you split with.</p>
+            <a class="btn btn-primary" th:href="@{/create-group}">Create a group</a>
+        </section>
+
+        <nav th:unless="${groups.isEmpty()}" class="panel" aria-label="Your groups">
+            <ul class="data-list">
+                <li th:each="group : ${groups}" class="data-row-link">
+                    <span class="avatar avatar-square" aria-hidden="true"
+                          th:text="${#strings.toUpperCase(#strings.substring(group.groupName, 0, 1))}">G</span>
+                    <span class="data-row-main">
+                        <a class="data-row-title" th:href="@{'/group/' + ${group.groupId} + ${targetSuffix}}"
+                           th:text="${group.groupName}">Group</a>
+                    </span>
+                    <svg th:replace="~{fragments/layout :: icon('arrow-right')}"></svg>
+                </li>
+            </ul>
+        </nav>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

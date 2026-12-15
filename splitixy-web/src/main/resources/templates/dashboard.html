@@ -8,9 +8,9 @@
 </head>
 <body class="dashboard-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('dashboard')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('dashboard')}"></th:block>
 
-    <main class="page-content page-content-wide">
+    <main id="main-content" class="page-content page-content-wide">
         <header class="page-heading page-heading-row">
             <div>
                 <h1>Welcome back, <span th:text="${session.loggedInUser.fullName}">User</span></h1>

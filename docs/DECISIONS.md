@@ -46,3 +46,39 @@ Removed as unused copyrighted character art: `celebi.png`, `darkrai.png`, `eevee
 template or stylesheet). Also removed the unreferenced `energy-cracks.svg`.
 `splitixy-mark.svg` had already been replaced by `images/brand/splitixy-*.svg` in `44d56d6`;
 those original geometric marks were recoloured to the plum palette.
+
+## D7 — Analytics and Smart Spending Insights share one page
+
+Both sidebar entries point at the existing `/spending-insights` feature rather than duplicating
+it. "Analytics" opens the charts/overview view; "Smart Spending Insights" opens
+`/spending-insights?view=ai`, the AI commentary view of the same computed metrics. The
+controller passes the view to the template (`insightsView`, `navActive`), so the right sidebar
+entry is active. The original 5-argument `page(...)` method is kept as a delegating overload so
+existing callers and tests are unchanged.
+
+## D8 — Settings shows only real configuration
+
+No user-level preferences are stored anywhere in the app, so `/settings` contains no toggles.
+It shows the account's name, email and linked sign-in methods (password, GitHub, Google), the
+fixed currency (INR), whether email reminders are simulated on this server
+(`splitixy.mail.simulation-mode`), and a log-out action.
+
+## D9 — Per-group features get a group picker
+
+The AI Expense Assistant and "Add an expense" only exist inside a group
+(`/group/{id}/expense/assistant`, `/group/{id}/expense/add`). The sidebar links go to
+`/expense-assistant` and `/expenses/new`, which jump straight to the group when the user has
+exactly one and otherwise show a group picker. The existing per-group routes are unchanged.
+
+## D10 — Budgets overview is read-only
+
+`/budgets` lists every budget of every group the user belongs to, with spend, status and
+progress from `GroupBudgetService.getSummary`. Creating and editing budgets stays on the
+existing per-group pages and keeps the creator-only rule.
+
+## D11 — Notifications are computed, not stored
+
+`NotificationService` builds the list on request from unsettled debts (`BalanceService`),
+groups whose balances can't be reconciled, and the highest active alert of each current budget.
+Later features plug in through `NotificationService.NotificationSource`. There is no read/unread
+state, because nothing is persisted.

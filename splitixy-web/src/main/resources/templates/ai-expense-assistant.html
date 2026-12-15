@@ -9,9 +9,9 @@
 </head>
 <body class="ai-assistant-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('assistant')}"></th:block>
 
-    <main class="page-content assistant-content">
+    <main id="main-content" class="page-content assistant-content">
         <header class="page-heading">
             <a class="back-link" th:href="@{'/group/' + ${groupId}}">Back to group</a>
             <h1>AI Expense Assistant</h1>

@@ -9,9 +9,9 @@
 </head>
 <body class="group-budget-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('budgets')}"></th:block>
 
-    <main class="page-content budget-page">
+    <main id="main-content" class="page-content budget-page">
         <header class="page-heading">
             <a class="back-link" th:href="@{'/group/' + ${groupId}}" th:text="${group.groupName}">Group</a>
             <h1 th:text="${budgetId != null ? 'Edit group budget' : 'Create group budget'}">Create group budget</h1>

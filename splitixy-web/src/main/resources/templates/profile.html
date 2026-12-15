@@ -8,9 +8,9 @@
 </head>
 <body class="profile-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('profile')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('profile')}"></th:block>
 
-    <main class="page-content">
+    <main id="main-content" class="page-content">
         <header class="page-heading">
             <h1>Your profile</h1>
             <p>Manage your account name and review your personal totals.</p>

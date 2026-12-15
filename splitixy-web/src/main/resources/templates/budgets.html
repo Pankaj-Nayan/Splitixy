@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title>Budgets | Splitixy</title>
+</head>
+<body class="budgets-overview-page">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome('budgets')}"></th:block>
+
+    <main id="main-content" class="page-content page-content-wide">
+        <header th:replace="~{fragments/layout :: pageHeader('Budgets', 'Spending plans across every group you belong to.', null, null)}"></header>
+
+        <section th:if="${sections.isEmpty()}" class="empty-state">
+            <svg class="empty-state-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="28" height="28"/><path d="M6 20h28M20 6v28"/></svg>
+            <h2>No groups yet</h2>
+            <p>Budgets belong to a group. Create a group first, then plan its spending.</p>
+            <a class="btn btn-primary" th:href="@{/create-group}">Create a group</a>
+        </section>
+
+        <p th:if="${!sections.isEmpty() and budgetCount == 0}" class="alert alert-info">
+            None of your groups has a budget yet. Group creators can add one from the group’s budget page below.
+        </p>
+
+        <section th:each="section : ${sections}" class="panel budget-overview-group"
+                 th:aria-labelledby="'group-' + ${section.group.groupId}">
+            <div class="panel-heading">
+                <h2 th:id="'group-' + ${section.group.groupId}" th:text="${section.group.groupName}">Group</h2>
+                <div class="button-row">
+                    <a class="btn btn-ghost btn-sm" th:href="@{'/group/' + ${section.group.groupId} + '/budgets'}">All budgets</a>
+                    <a th:if="${section.canManage}" class="btn btn-secondary btn-sm"
+                       th:href="@{'/group/' + ${section.group.groupId} + '/budgets/new'}">New budget</a>
+                </div>
+            </div>
+            <p th:if="${section.budgets.isEmpty()}" class="empty-state">
+                <span th:if="${section.canManage}">No budgets yet. Create one to track this group’s spending.</span>
+                <span th:unless="${section.canManage}">No budgets yet. The group creator can add one.</span>
+            </p>
+            <div th:unless="${section.budgets.isEmpty()}" class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Budget</th>
+                        <th scope="col">Period</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Spent</th>
+                        <th scope="col" class="num">Budget</th>
+                        <th scope="col" class="budget-progress-col">Used</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="summary : ${section.budgets}">
+                        <td>
+                            <a class="data-row-title"
+                               th:href="@{'/group/' + ${section.group.groupId} + '/budgets/' + ${summary.budget.budgetId}}"
+                               th:text="${summary.budget.budgetName}">Budget</a>
+                        </td>
+                        <td th:text="${#temporals.format(summary.budget.startDate, 'dd MMM') + ' – ' + #temporals.format(summary.budget.endDate, 'dd MMM yyyy')}">Period</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${summary.status == 'Exceeded' or summary.status == 'Fully used' or summary.status == 'Critical'} ? 'badge-danger' : (${summary.status == 'High usage' or summary.status == 'Watch'} ? 'badge-warning' : (${summary.status == 'On track'} ? 'badge-success' : ''))"
+                                  th:text="${summary.status}">On track</span>
+                        </td>
+                        <td class="num money">₹<span th:text="${#numbers.formatDecimal(summary.spent, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                        <td class="num money">₹<span th:text="${#numbers.formatDecimal(summary.budget.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                        <td>
+                            <div class="budget-progress-cell">
+                                <div class="progress"
+                                     th:classappend="${summary.percentConsumed >= 100} ? 'progress-danger' : (${summary.percentConsumed >= 75} ? 'progress-warning' : '')"
+                                     role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                     th:aria-valuenow="${summary.percentConsumed > 100 ? 100 : summary.percentConsumed}"
+                                     th:aria-label="${summary.budget.budgetName} + ' budget used'">
+                                    <span th:style="'width:' + ${summary.percentConsumed > 100 ? 100 : summary.percentConsumed} + '%'"></span>
+                                </div>
+                                <span class="num" th:text="${#numbers.formatDecimal(summary.percentConsumed, 1, 0)} + '%'">0%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

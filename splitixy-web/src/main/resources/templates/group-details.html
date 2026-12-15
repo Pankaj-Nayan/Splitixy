@@ -8,9 +8,9 @@
 </head>
 <body class="group-details-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('groups')}"></th:block>
 
-    <main class="page-content page-content-wide">
+    <main id="main-content" class="page-content page-content-wide">
         <a class="back-link" th:href="@{/my-groups}">All groups</a>
         <header class="page-heading page-heading-row">
             <div>

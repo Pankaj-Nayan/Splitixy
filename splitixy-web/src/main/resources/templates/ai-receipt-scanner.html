@@ -9,9 +9,9 @@
 </head>
 <body class="receipt-scanner-page">
 <div class="app-shell">
-    <header th:replace="~{fragments/layout :: appHeader('groups')}"></header>
+    <th:block th:replace="~{fragments/layout :: appChrome('scanner')}"></th:block>
 
-    <main class="page-content receipt-content">
+    <main id="main-content" class="page-content receipt-content">
         <header class="page-heading">
             <h1>AI Receipt Scanner</h1>
             <p>Scan a receipt, review every extracted value, and choose how to split it.</p>
