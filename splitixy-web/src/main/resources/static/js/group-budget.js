@@ -1,14 +1,12 @@
 (function () {
     const data = window.groupBudgetChartData;
-    if (!data || typeof Chart === "undefined") {
+    if (!data || typeof Chart === "undefined" || !window.SplitixyChart) {
         return;
     }
 
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.font.size = 12;
-    Chart.defaults.color = "#a99fb8";
-    Chart.defaults.borderColor = "rgba(70, 59, 85, 0.5)";
-    const palette = ["#bba3ec", "#7c55cf", "#82bd98", "#d9a85c", "#6fa8c9", "#df8080", "#9a8fb0"];
+    const theme = window.SplitixyChart;
+    theme.apply();
+    const palette = theme.palette();
 
     const categoryCanvas = document.getElementById("categoryChart");
     if (categoryCanvas && data.categoryLabels.length > 0) {
@@ -19,8 +17,8 @@
                 datasets: [{
                     data: data.categoryValues,
                     backgroundColor: data.categoryLabels.map((_, index) => palette[index % palette.length]),
-                    borderColor: "#1d1725",
-                    borderWidth: 3
+                    borderColor: theme.color("bg-raised"),
+                    borderWidth: 2
                 }]
             },
             options: {
@@ -41,8 +39,8 @@
                 labels: ["Budget", "Actual spending"],
                 datasets: [{
                     data: [data.budgetAmount, data.spentAmount],
-                    backgroundColor: ["rgba(157, 128, 219, 0.25)", "rgba(187, 163, 236, 0.75)"],
-                    borderColor: ["#9d80db", "#bba3ec"],
+                    backgroundColor: [theme.color("accent-soft"), theme.color("accent")],
+                    borderColor: [theme.color("accent-soft"), theme.color("accent")],
                     borderWidth: 1,
                     borderRadius: 0
                 }]
@@ -65,9 +63,9 @@
                 datasets: [{
                     label: "Group spending",
                     data: data.trendValues,
-                    borderColor: "#9d80db",
-                    backgroundColor: "rgba(157, 128, 219, 0.12)",
-                    pointBackgroundColor: "#bba3ec",
+                    borderColor: theme.color("accent"),
+                    backgroundColor: theme.alpha("accent", 0.08),
+                    pointBackgroundColor: theme.color("accent"),
                     pointRadius: data.trendLabels.length > 30 ? 0 : 3,
                     tension: 0.25,
                     fill: true

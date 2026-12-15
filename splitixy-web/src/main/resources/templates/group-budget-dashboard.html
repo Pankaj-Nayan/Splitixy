@@ -177,6 +177,7 @@
     <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/chart-theme.js}" defer></script>
 <script th:inline="javascript">
     window.groupBudgetChartData = {
         categoryLabels: [[${categoryLabels}]],

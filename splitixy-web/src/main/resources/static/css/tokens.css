@@ -1,0 +1,155 @@
+/* =====================================================================
+   Splitixy design tokens — the single source of colour, type, space,
+   shape and motion. Every other stylesheet reads these variables and
+   never hard-codes a colour.
+
+   Contrast (WCAG 2.x, on --bg unless noted):
+     --ink 13.7:1 · --ink-muted 5.3:1 (4.9:1 on --bg-sunken)
+     --accent 6.6:1 · --bg-raised on --accent 6.9:1
+     --success 5.5:1 · --warning 5.3:1 · --danger 5.9:1
+     --ink-faint 3.7:1 — large text, icons and decoration only
+     --border-input 3.2:1 — form control edges (non-text contrast)
+   ===================================================================== */
+
+:root {
+    color-scheme: light;
+
+    /* ---------- Colour: paper & ink ---------- */
+    --bg: #F7F3EC;            /* warm ivory page */
+    --bg-raised: #FBF8F3;     /* cards */
+    --bg-sunken: #F1ECE3;     /* panels, table headers, wells */
+    --bg-deep: #E9E2D7;       /* pressed states, skeleton base */
+    --ink: #2A2330;           /* charcoal with a plum undertone */
+    --ink-muted: #6B6270;
+    --ink-faint: #857B88;
+    --border: #E2DBD1;        /* warm grey hairline */
+    --border-strong: #CFC6BA;
+    --border-input: #8C8390;
+    --grid-line: rgb(42 35 48 / 3.5%);
+
+    /* ---------- Colour: accent ---------- */
+    --accent: #6E4A6F;        /* muted plum */
+    --accent-ink: #5C3D5D;    /* plum text on lavender */
+    --accent-hover: #5C3D5D;
+    --accent-soft: #D9CCE6;   /* lavender */
+    --accent-wash: #EEE6F1;
+    --blush: #EFDFE3;         /* restrained button background */
+    --blush-hover: #E8D2D8;
+    --focus-ring: rgb(110 74 111 / 35%);
+
+    /* ---------- Colour: status (muted, palette-consistent) ---------- */
+    --success: #3F6B4F;
+    --success-wash: #E3EDE4;
+    --success-edge: #B9D0BD;
+    --warning: #8A5A12;
+    --warning-wash: #F4E8D2;
+    --warning-edge: #E2C996;
+    --danger: #A23B3B;
+    --danger-hover: #8A2F2F;
+    --danger-wash: #F5DEDA;
+    --danger-edge: #E5B5AE;
+    --info: #3E5C76;
+    --info-wash: #E1E8EE;
+
+    /* ---------- Colour: charts (read by /js/chart-theme.js) ---------- */
+    --chart-1: #6E4A6F;
+    --chart-2: #B08A5B;
+    --chart-3: #5F7F6A;
+    --chart-4: #9E6B7E;
+    --chart-5: #4F6E8A;
+    --chart-6: #C2A3C4;
+    --chart-7: #8C8390;
+    --chart-8: #A86F4C;
+    --chart-grid: #E2DBD1;
+    --chart-text: #6B6270;
+
+    /* ---------- Typography ---------- */
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+    /* Type scale. Display/h1 are serif; h2–h4 and everything else sans. */
+    --type-display: clamp(2.75rem, 1.9rem + 3.4vw, 4.75rem);
+    --type-h1: clamp(2.125rem, 1.7rem + 1.7vw, 3rem);
+    --type-h2: 1.375rem;
+    --type-h3: 1.0625rem;
+    --type-h4: 0.9375rem;
+    --type-body: 0.9375rem;
+    --type-small: 0.8125rem;
+    --type-caption: 0.6875rem;
+
+    /* Step names used throughout the page stylesheets */
+    --text-2xs: var(--type-caption);
+    --text-xs: 0.75rem;
+    --text-sm: var(--type-small);
+    --text-base: var(--type-body);
+    --text-md: var(--type-h3);
+    --text-lg: 1.25rem;
+    --text-xl: 1.625rem;
+    --text-2xl: var(--type-h1);
+    --text-display: var(--type-display);
+
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    --leading-tight: 1.1;
+    --leading-snug: 1.35;
+    --leading-normal: 1.6;
+
+    --tracking-display: -0.015em;
+    --tracking-heading: -0.012em;
+    --tracking-normal: 0;
+    --tracking-label: 0.01em;
+    --tracking-caps: 0.08em;
+
+    /* ---------- Space (4px base) ---------- */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    /* ---------- Shape ---------- */
+    --radius-sm: 4px;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --radius-pill: 999px;
+    --hairline: 1px solid var(--border);
+    --shadow-pop: 0 1px 2px rgb(42 35 48 / 6%), 0 8px 24px rgb(42 35 48 / 8%);
+
+    /* ---------- Layout ---------- */
+    --control-h: 40px;
+    --control-h-sm: 32px;
+    --page-max: 1120px;
+    --page-max-wide: 1280px;
+    --gutter: clamp(16px, 4vw, 40px);
+    --sidebar-w: 248px;
+    --sidebar-rail-w: 68px;
+    --topbar-h: 60px;
+
+    /* ---------- Motion ---------- */
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --duration: 140ms;
+
+    /* ---------- Aliases kept for the existing page stylesheets ---------- */
+    --surface: var(--bg-raised);
+    --surface-2: var(--bg-sunken);
+    --surface-3: var(--bg-deep);
+    --text: var(--ink);
+    --text-muted: var(--ink-muted);
+    --text-faint: var(--ink-faint);
+    --accent-strong: var(--accent);
+    --accent-deep: var(--accent-ink);
+    --accent-glow: var(--focus-ring);
+    --purple: var(--accent);
+    --muted: var(--ink-muted);
+    --error: var(--danger);
+}

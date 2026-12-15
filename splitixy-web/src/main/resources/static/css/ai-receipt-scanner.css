@@ -45,7 +45,7 @@
 .upload-dropzone:hover,
 .upload-dropzone:focus-within {
     border-color: var(--accent);
-    background: rgb(157 128 219 / 5%);
+    background: var(--accent-wash);
 }
 
 .upload-dropzone span:last-child {
@@ -120,11 +120,11 @@
 
 .receipt-notice {
     padding: 11px 14px;
-    border: 1px solid rgb(217 168 92 / 30%);
+    border: 1px solid var(--warning-edge);
     border-left: 3px solid var(--warning);
     border-radius: var(--radius);
     background: var(--warning-wash);
-    color: #ecd2a8;
+    color: var(--ink);
     font-size: var(--text-sm);
 }
 

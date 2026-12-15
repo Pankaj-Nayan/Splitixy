@@ -182,11 +182,11 @@
     display: grid;
     gap: 2px;
     padding: 11px 14px;
-    border: 1px solid rgb(217 168 92 / 30%);
+    border: 1px solid var(--warning-edge);
     border-left: 3px solid var(--warning);
     border-radius: var(--radius);
     background: var(--warning-wash);
-    color: #ecd2a8;
+    color: var(--ink);
     font-size: var(--text-sm);
 }
 
@@ -195,10 +195,10 @@
 }
 
 .budget-alert-exceeded {
-    border-color: rgb(223 128 128 / 30%);
+    border-color: var(--danger-edge);
     border-left-color: var(--danger);
     background: var(--danger-wash);
-    color: #f1c0c0;
+    color: var(--ink);
 }
 
 .budget-metric-grid {
@@ -338,7 +338,7 @@
 }
 
 .budget-delete-button {
-    border-color: rgb(223 128 128 / 40%);
+    border-color: var(--danger-edge);
     color: var(--danger);
 }
 
@@ -346,7 +346,7 @@
     border-color: var(--danger);
     background: var(--danger-wash);
     box-shadow: 0 0 0 3px var(--danger-wash);
-    color: #f1b4b4;
+    color: var(--danger);
 }
 
 @media (max-width: 860px) {

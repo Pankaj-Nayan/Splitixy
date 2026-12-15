@@ -14,17 +14,13 @@ document.addEventListener("DOMContentLoaded", () => {
         syncCustomDates();
     }
 
-    if (!window.Chart) {
+    if (!window.Chart || !window.SplitixyChart) {
         return;
     }
 
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.font.size = 12;
-    Chart.defaults.color = "#a99fb8";
-    const chartColors = [
-        "#bba3ec", "#7c55cf", "#82bd98", "#d9a85c", "#6fa8c9",
-        "#df8080", "#e1d6f5", "#9a8fb0", "#5e8f73", "#a77a3d"
-    ];
+    const theme = window.SplitixyChart;
+    theme.apply();
+    const chartColors = theme.palette();
     const rows = [...document.querySelectorAll(".insights-table tbody tr")];
     const categories = rows.map((row) => ({
         label: row.dataset.label,
@@ -40,8 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     data: categories.map((item) => item.value),
                     backgroundColor: categories.map((_, index) =>
                         chartColors[index % chartColors.length]),
-                    borderColor: "#1d1725",
-                    borderWidth: 3,
+                    borderColor: theme.color("bg-raised"),
+                    borderWidth: 2,
                     hoverOffset: 8
                 }]
             },
@@ -74,10 +70,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 datasets: [{
                     label: "Your share",
                     data: trendNodes.map((node) => Number(node.dataset.value)),
-                    borderColor: "#9d80db",
-                    backgroundColor: "rgba(157, 128, 219, .12)",
-                    pointBackgroundColor: "#bba3ec",
-                    pointBorderColor: "#1d1725",
+                    borderColor: theme.color("accent"),
+                    backgroundColor: theme.alpha("accent", 0.08),
+                    pointBackgroundColor: theme.color("accent"),
+                    pointBorderColor: theme.color("bg-raised"),
                     pointRadius: 4,
                     pointHoverRadius: 6,
                     borderWidth: 2,
@@ -102,14 +98,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 },
                 scales: {
                     x: {
-                        grid: { color: "rgba(70, 59, 85, .5)" },
-                        ticks: { color: "#a99fb8" }
+                        grid: { display: false }
                     },
                     y: {
                         beginAtZero: true,
-                        grid: { color: "rgba(70, 59, 85, .5)" },
+                        grid: { color: theme.color("chart-grid") },
                         ticks: {
-                            color: "#a99fb8",
                             callback: (value) => `₹${Number(value).toLocaleString("en-IN")}`
                         }
                     }

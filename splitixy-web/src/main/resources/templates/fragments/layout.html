@@ -5,10 +5,15 @@
 </head>
 <body>
 
-<!--/* Shared <head> assets: favicon, self-hosted font preload and the global stylesheet. */-->
+<!--/* Shared <head> assets: favicon, fonts and the global stylesheets (tokens → components → base/layout). */-->
 <th:block th:fragment="assets">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/brand/splitixy-symbol.svg}">
-    <link rel="preload" th:href="@{/css/fonts/plus-jakarta-sans-latin.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/components.css}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </th:block>
 
