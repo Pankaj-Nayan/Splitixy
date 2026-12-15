@@ -137,3 +137,10 @@ edit, pause, resume, cancel or delete it. Cancelling keeps the schedule and its 
 removes the schedule and its occurrence rows, clears `expenses.recurring_expense_id` and never
 deletes expenses. The app has no "leave group" action yet, so the member-left pause only applies
 when membership changes by other means. It is implemented and tested for when that action exists.
+
+## D18 — `--ink-faint` darkened for AA (2026-12-16)
+
+The final contrast check found `--ink-faint` (#857B88, 3.7:1) on small text: panel meta, captions,
+footnotes and "optional" labels. It is now #726875, the lightest shade that reaches 4.5:1 on
+`--bg`, `--bg-raised` and `--bg-sunken`, so every text token meets WCAG AA. It stays a little
+lighter than `--ink-muted`.

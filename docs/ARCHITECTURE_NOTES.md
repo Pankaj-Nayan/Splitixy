@@ -1,8 +1,8 @@
 # Splitixy — Architecture Notes
 
-Written before the UI redesign / Trip Planner / Recurring Expenses work. Describes the
-code as it stands in the working tree on 2026-12-15 (commit `8e6fb41` plus uncommitted
-work-in-progress, see "Repository state" at the end).
+First written before the UI redesign / Trip Planner / Recurring Expenses work (2026-12-15),
+updated on 2026-12-16 once that work landed. Sections marked *(new)* describe the additions;
+`docs/DECISIONS.md` records the choices behind them.
 
 ## Stack
 
@@ -10,8 +10,16 @@ work-in-progress, see "Repository state" at the end).
   Hibernate, Spring Security (session based, GitHub + Google OAuth2 login), Spring AI 1.1.8
   with Google GenAI (Gemini), Spring Mail (Resend SMTP), MySQL, Lombok, Maven wrapper.
 - Frontend: server-rendered Thymeleaf, vanilla JS in `static/js/`, hand-written CSS in
-  `static/css/`. **No Bootstrap.** Chart.js 4.4.8 is loaded from jsDelivr on the two chart
-  pages. Plus Jakarta Sans is self-hosted (`static/css/fonts/`, OFL).
+  `static/css/`. **No Bootstrap.** Chart.js 4.4.8 is loaded from jsDelivr on chart pages and
+  themed from CSS tokens by `static/js/chart-theme.js`. Plus Jakarta Sans and Instrument Serif
+  come from Google Fonts.
+- Design system *(new)*: `tokens.css` (colours, type scale, spacing, radii; contrast ratios
+  noted at the top), `components.css` (buttons, forms, cards, badges, alerts, tables, tabs,
+  empty/loading/error states), `layout.css` (app shell and sidebar), page-specific sheets.
+  `templates/fragments/layout.html` provides `assets`, `appChrome(active)` (sidebar, mobile
+  top bar, skip link), `pageHeader(...)`, `icon(name)` and `appFooter`.
+- Scheduling *(new)*: `@EnableScheduling` on `SplitixyWebApplication`; the only scheduled job is
+  `RecurringExpenseScheduler`.
 - Server port `6969`. App lives in `splitixy-web/`; root has `Dockerfile`,
   `docker-compose.yml`, `.env.example`.
 
@@ -43,6 +51,16 @@ work-in-progress, see "Repository state" at the end).
 | `BudgetCategory` | `budget_categories` | budget, category_name, allocated_amount |
 | `BudgetAlert` | `budget_alerts` | budget, threshold (50/75/90/100), active, last_triggered_at |
 | `PaymentSettlement` | `payment_settlements` | payer, receiver, group, amount, unique transaction_reference, status, simulated |
+| `Trip` *(new)* | `trips` | group (`@ManyToOne`), name, destination, start/end date, nullable total_budget, notes, created_by; status derived from dates |
+| `TripParticipant` *(new)* | `trip_participants` | trip, user_id; unique (trip_id, user_id) |
+| `TripBudgetCategory` *(new)* | `trip_budget_categories` | trip, category_name, allocated_amount; unique (trip_id, category_name) |
+| `RecurringExpense` *(new)* | `recurring_expenses` | `@Version`; group_id, description, amount, currency, category, paid_by, split_type, frequency, interval_count, start/anchor/end date, next_index, next_occurrence_date, status (ACTIVE/PAUSED/CANCELLED/ENDED), status_reason, paused_by_system, last_generated_date, created_by |
+| `RecurringExpenseShare` *(new, embeddable)* | `recurring_expense_shares` | recurring_expense_id, user_id, share_amount (null for EQUAL) |
+| `RecurringExpenseOccurrence` *(new)* | `recurring_expense_occurrences` | recurring_expense_id, occurrence_date, expense_id, generated_at; **unique (recurring_expense_id, occurrence_date)** |
+
+New nullable columns on `expenses` *(new)*: `trip_id` and `recurring_expense_id`. Existing
+rows get `NULL`; editing an expense keeps both links (the trip link is dropped only if the
+expense moves to another group).
 
 ## Authentication and session
 
@@ -105,6 +123,23 @@ work-in-progress, see "Repository state" at the end).
 | POST | `/receipt-scanner/confirm` | AiReceiptScannerController | redirect `/group/{id}` | equal / custom / item-based split |
 | GET | `/profile` | ProfileController | `profile` | |
 | POST | `/profile/update` | ProfileController | redirect `/profile?updated` | `fullName` |
+| GET | `/budgets` *(new)* | BudgetOverviewController | `budgets` | read-only overview of every group's budgets |
+| GET | `/expenses/new` *(new)* | GroupPickerController | redirect or `choose-group` | group picker for add-expense |
+| GET | `/expense-assistant` *(new)* | GroupPickerController | redirect or `choose-group` | group picker for the AI assistant |
+| GET | `/spending-insights?view=ai` *(new)* | SpendingInsightsController | `spending-insights` | AI insights view; without `view` the analytics view |
+| GET | `/notifications` *(new)* | AccountPagesController | `notifications` | computed by `NotificationService` |
+| GET | `/settings` *(new)* | AccountPagesController | `settings` | read-only account and app settings |
+| GET | `/trips` *(new)* | TripController | `trips` | sections: happening now, upcoming, past |
+| GET/POST | `/trips/new` *(new)* | TripController | `trip-form` / redirect `/trips/{id}?created` | `groupId`, `name`, `destination`, `startDate`, `endDate`, `totalBudget`, `notes`, `participantIds`, `categoryName[]`, `categoryAmount[]` |
+| GET | `/trips/{id}` *(new)* | TripController | `trip-detail` | group members only |
+| GET/POST | `/trips/{id}/edit` *(new)* | TripController | `trip-form` / redirect | participants or creator |
+| POST | `/trips/{id}/delete` *(new)* | TripController | redirect `/trips?deleted` | creator only; unlinks expenses |
+| GET | `/group/{groupId}/expense/add?tripId=` *(new param)* | ExpenseController | `add-expense` | optional; POST carries hidden `tripId` and redirects to the trip |
+| GET | `/recurring?tab=` *(new)* | RecurringExpenseController | `recurring` | tabs `active`, `upcoming` (7 days), `overdue`, `paused`, `ended` |
+| GET/POST | `/recurring/new` *(new)* | RecurringExpenseController | `recurring-form` / redirect | `groupId`, `description`, `amount`, `category`, `paidBy`, `splitType`, `participantIds`, `share_{userId}`, `frequency`, `intervalCount`, `startDate`, `endDate` |
+| GET | `/recurring/{id}` *(new)* | RecurringExpenseController | `recurring-detail` | group members only |
+| GET/POST | `/recurring/{id}/edit` *(new)* | RecurringExpenseController | `recurring-form` / redirect | schedule creator or group creator; future occurrences only |
+| POST | `/recurring/{id}/pause`, `/resume`, `/cancel`, `/delete` *(new)* | RecurringExpenseController | redirect | schedule creator or group creator |
 
 ### JSON endpoints
 
@@ -113,6 +148,10 @@ work-in-progress, see "Repository state" at the end).
 | POST | `/group/{groupId}/settlements/{receiverId}` | SettlementPaymentController | `static/js/settlements.js` — form-encoded `amount?`, `transactionReference`, `_csrf` → settlement JSON |
 | GET | `/group/{groupId}/settlements/{receiverId}/confirmation` | SettlementPaymentController | `settlements.js` — current debt for the confirm dialog |
 | POST | `/group/{groupId}/reminders` | EmailReminderController | `static/js/reminders.js` — form-encoded `debtorId?`, `creditorId?`, `_csrf` → `{message}` |
+| GET | `/trips/estimate` *(new)* | TripController | `static/js/trip-form.js` — `groupId`, `startDate?`, `endDate?`, `participants` → `TripEstimateService.Estimate` JSON (401 signed out, 403 non-member, 400 bad dates) |
+
+`SecConfig` is unchanged: the new routes fall under its existing `anyRequest().authenticated()`
+rule, and each controller also checks the session user and group membership.
 
 ## How an expense is created and split
 
@@ -167,6 +206,52 @@ from expenses on read (see below).
 - Consequence for new features: an expense created by any path (including trips or
   recurring generation) is automatically counted by budgets on the next read.
 
+## Dashboard *(new)*
+
+`DashboardService.build(userId)` gathers, from the existing services: the personal summary,
+debts, recent expenses, group activity, current budgets (highest usage first), a 6-month
+personal spending trend and the next 7 days of recurring expenses. The page does no arithmetic.
+
+## Notifications *(new)*
+
+`NotificationService.forUser` builds the list on each request (nothing is stored): debts
+owed and owing, groups whose balances can't be reconciled, the highest active alert of each
+current budget, and any `NotificationSource` beans. `RecurringNotificationSource` adds
+schedules the system paused and recurring expenses due today, tomorrow or overdue.
+
+## Trip Planner *(new)*
+
+- `TripService`: create, edit and delete with validation. Participants must be group members,
+  allocations can't exceed the total budget, and a trip lasts at most 366 days. Group members
+  view; participants or the creator edit and link expenses; only the creator deletes.
+- Trip expenses are ordinary group expenses (`expenses.trip_id`) created by
+  `ExpenseController` → `ExpenseService`, so balances, budgets and analytics include them.
+  `TripService.detail` reports spent, remaining, percent used, planned against actual per
+  category, daily spending, paid/share/net per person, and trip-only settlements via
+  `BalanceService.calculateDebtsForExpenses` (same validation and arithmetic, no group
+  settlement payments).
+- `TripEstimateService`: from the group's recorded INR expenses only. Average spend per day over
+  the first-to-last expense span × trip days × participants ÷ members, with the formula string
+  and per-category figures. Below 5 expenses or 3 distinct days it returns "Not enough history"
+  and no numbers.
+
+## Recurring expenses *(new)*
+
+- `RecurrenceRule`: occurrence *k* = anchor + k × interval, so month ends clamp without drifting.
+- `RecurringExpenseService`: create (first date today or later), edit (future occurrences only;
+  changing the rule re-anchors), pause, resume (from today, no backfill, refused while the payer
+  or a participant is missing), cancel, delete (unlinks expenses, never deletes them), plus the
+  overview tabs and detail data.
+- `RecurringExpenseGenerator.runDue(today)`: for each due ACTIVE schedule, one `REQUIRES_NEW`
+  transaction per occurrence. It creates the expense through `ExpenseService.createExpense`
+  (with `recurring_expense_id`), records the occurrence (unique key), advances the index and
+  marks the schedule ENDED past its end date. It catches up oldest first (at most 400 per
+  schedule per run). A missing payer or participant pauses the schedule with a reason; any
+  other failure pauses it with the error. Concurrent or repeated runs are rejected by the
+  unique key and `@Version`.
+- `RecurringExpenseScheduler`: `@Scheduled` with `splitixy.recurring.initial-delay` (10 s) and
+  `splitixy.recurring.scheduler-interval` (15 min); `splitixy.recurring.enabled=false` disables it.
+
 ## Spending analytics and insights
 
 - `SpendingAnalyticsService.analyze(userId, start, end, period)` → `SpendingInsightsDto`:
@@ -174,8 +259,9 @@ from expenses on read (see below).
   period, totals paid vs. share, unusual expenses; only INR expenses; flags incomplete data.
 - `AiSpendingInsightsService.generate(dto)` sends **only the computed metrics** to Gemini
   and rejects AI output containing invented numbers.
-- `/spending-insights` shows both the charts (analytics) and the optional AI commentary on
-  one page — "Analytics" and "Smart Spending Insights" are the same feature today.
+- `/spending-insights` is one controller with two views *(updated)*: Analytics (charts and
+  category changes) and, with `view=ai`, Smart Spending Insights (unusual spending and Gemini
+  commentary). Tabs switch between them and keep the period.
 
 ## Settlements and payment history
 
@@ -203,41 +289,39 @@ from expenses on read (see below).
 
 ## Tests
 
-- 22 test classes, 84 tests, all green on the working tree (`./mvnw -o clean verify`).
+- Before this work: 22 test classes, 84 tests. Now: 35 test classes, 148 tests, all green
+  (`./mvnw -o clean verify`).
 - Mostly plain JUnit + Mockito unit tests of controllers/services, plus template-rendering
   tests using a standalone `SpringTemplateEngine` (`*TemplateTest`).
 - `SplitixyWebApplicationTests.contextLoads` is a full `@SpringBootTest` — it needs a
   reachable MySQL at `SPRING_DATASOURCE_URL` (default `localhost:3306/splitixy`) and will
-  apply `ddl-auto=update` to it.
+  apply `ddl-auto=update` to it. It runs with `splitixy.recurring.enabled=false`.
 
 ## Images
 
-- Pokémon PNGs in `static/images/` (celebi, darkrai, eevee, gardevoir, greninja, lucario,
-  lugia, mew, necrozma, oshawott, scizor, snorlax, yveltal) are **not referenced** by any
-  template or stylesheet at `HEAD` or in the working tree. `energy-cracks.svg` is referenced
-  only by the committed `style.css`; `splitixy-mark.svg` by committed templates. The working
-  tree replaces both with `images/brand/splitixy-*.svg`.
+- The unreferenced Pokémon PNGs and `energy-cracks.svg` were removed; the brand mark lives in
+  `images/brand/`. No third-party character art ships with the app.
 
 ## Sidebar feature mapping
 
-| Sidebar item | Status | Route(s) today |
+| Sidebar item | Status | Route(s) |
 |---|---|---|
 | Dashboard | exists | `/dashboard` |
 | Groups | exists | `/my-groups`, `/create-group`, `/group/{id}` |
-| Expenses | partially exists | `/history` (personal history); adding is per group (`/group/{id}/expense/add`) — no group picker entry point |
-| Trip Planner | missing | — |
-| Recurring Expenses | missing | — |
-| Budgets | partially exists | per group `/group/{id}/budgets`; no cross-group overview |
-| Analytics | exists (shared) | `/spending-insights` charts section |
+| Expenses | exists | `/history`; add via `/expenses/new` (group picker) |
+| Trip Planner | exists *(new)* | `/trips`, `/trips/new`, `/trips/{id}` |
+| Recurring Expenses | exists *(new)* | `/recurring`, `/recurring/new`, `/recurring/{id}` |
+| Budgets | exists | `/budgets` overview *(new)*; per group `/group/{id}/budgets` |
+| Analytics | exists | `/spending-insights` |
 | Payment History | exists | `/payment-history` |
-| AI Expense Assistant | partially exists | per group `/group/{id}/expense/assistant`; needs a group picker for a global link |
+| AI Expense Assistant | exists | `/expense-assistant` (group picker *(new)*) → `/group/{id}/expense/assistant` |
 | AI Receipt Scanner | exists | `/receipt-scanner` |
-| Smart Spending Insights | exists (shared) | `/spending-insights` AI section (`POST /spending-insights/ai`) |
-| Notifications | missing | data exists: active `BudgetAlert`s, debts from `BalanceService` |
+| Smart Spending Insights | exists | `/spending-insights?view=ai` |
+| Notifications | exists *(new)* | `/notifications` |
 | Profile | exists | `/profile` |
-| Settings | missing | very few real user-level options exist (no stored preferences; currency fixed to INR; email simulation is a server setting) |
+| Settings | exists *(new, read-only)* | `/settings` |
 
-## Repository state at the time of writing
+## Repository state when these notes were first written
 
 `HEAD` (`8e6fb41`) contains `GroupBudgetController`, `SpendingInsightsController` and the
 `/payment-history` controller, but **not** their templates (`group-budgets.html`,

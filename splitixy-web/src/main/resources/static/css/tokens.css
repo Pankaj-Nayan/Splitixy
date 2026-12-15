@@ -7,7 +7,7 @@
      --ink 13.7:1 · --ink-muted 5.3:1 (4.9:1 on --bg-sunken)
      --accent 6.6:1 · --bg-raised on --accent 6.9:1
      --success 5.5:1 · --warning 5.3:1 · --danger 5.9:1
-     --ink-faint 3.7:1 — large text, icons and decoration only
+     --ink-faint 4.5:1 on --bg, --bg-raised and --bg-sunken — smallest secondary text
      --border-input 3.2:1 — form control edges (non-text contrast)
    ===================================================================== */
 
@@ -21,7 +21,7 @@
     --bg-deep: #E9E2D7;       /* pressed states, skeleton base */
     --ink: #2A2330;           /* charcoal with a plum undertone */
     --ink-muted: #6B6270;
-    --ink-faint: #857B88;
+    --ink-faint: #726875;
     --border: #E2DBD1;        /* warm grey hairline */
     --border-strong: #CFC6BA;
     --border-input: #8C8390;

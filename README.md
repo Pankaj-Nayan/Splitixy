@@ -17,8 +17,15 @@ Splitixy is a group expense management application designed to make sharing expe
 - **Who Owes Whom** – View outstanding balances between group members.
 - **Expense History** – Review previously recorded expenses.
 - **Smart Spending Insights** – Explore personal shares, category breakdowns, monthly trends, unusual spending alerts, and optional AI commentary.
-- **User Profile** – View your account information and expense-related details.
-- **Dashboard** – Access your groups, expenses, and financial summaries.
+- **Trip Planner** – Plan a trip with a group: dates, participants, a total budget and category allocations. Cost suggestions come only from the group's own expense history, with the formula shown. A trip dashboard tracks budget against actual spending, spending by day, who paid what and trip settlements.
+- **Recurring Expenses** – Set up rent, subscriptions and bills once. A scheduler adds each occurrence to the group on its due date (catching up after downtime, never duplicating) and updates balances. You can pause, resume, edit future occurrences, cancel or delete a schedule without touching expenses already added.
+- **Notifications** – Balances you owe or are owed, budget alerts, paused or due recurring expenses, and groups whose accounting needs attention.
+- **User Profile & Settings** – View your account information, sign-in methods and preferences.
+- **Dashboard** – Totals, spending trend, budget progress, recent expenses, settlements, group activity and upcoming recurring expenses, with quick actions to add an expense, create a group or plan a trip.
+
+The interface uses a shared sidebar layout (fixed on desktop, an icon rail on tablets, a drawer on phones) and a small design system of tokens and components. Every list has an empty, loading or error state, and text colours meet WCAG AA contrast.
+
+<!-- Screenshots: add images under docs/screenshots/ and link them here. -->
 
 ## 🛠️ Tech Stack
 
@@ -32,8 +39,9 @@ Splitixy is a group expense management application designed to make sharing expe
 | Spring Security | Authentication and security |
 | MySQL | Relational database |
 | Thymeleaf | Server-side HTML rendering |
-| HTML, CSS, JavaScript | Frontend |
-| Bootstrap | Responsive UI |
+| HTML, CSS, JavaScript | Frontend (custom design system in `static/css/tokens.css` and `components.css`) |
+| Chart.js | Charts (themed from the CSS tokens by `static/js/chart-theme.js`) |
+| Spring Scheduling | Recurring expense generation |
 | Maven | Dependency and build management |
 | Git & GitHub | Version control |
 
@@ -113,6 +121,17 @@ spring.datasource.password=${DB_PASSWORD}
 
 Set the `DB_PASSWORD` environment variable to your local MySQL password. Also set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` for the configured OAuth providers. `GEMINI_API_KEY` and `RESEND_API_KEY` are needed for their respective AI and email features.
 
+### Configuration
+
+| Property | Environment variable | Default | Purpose |
+|---|---|---|---|
+| `splitixy.recurring.enabled` | `SPLITIXY_RECURRING_ENABLED` | `true` | Turns the recurring-expense scheduler on or off |
+| `splitixy.recurring.initial-delay` | `SPLITIXY_RECURRING_INITIAL_DELAY` | `10000` | Milliseconds after startup before the first (catch-up) run |
+| `splitixy.recurring.scheduler-interval` | `SPLITIXY_RECURRING_INTERVAL` | `900000` | Milliseconds between scheduler runs (15 minutes) |
+| `splitixy.mail.simulation-mode` | `SPLITIXY_REMINDER_SIMULATION` | `true` | Simulate reminder emails instead of sending them |
+
+New tables and nullable columns for trips and recurring expenses are created by Hibernate's `ddl-auto=update` on startup. No manual migration is needed.
+
 ### 3. Run the application
 
 Set `GEMINI_API_KEY` in the environment where the application runs. AI features call
@@ -140,28 +159,26 @@ http://localhost:6969
 
 ```text
 Splitixy/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/splitixy/
-│   │   │       ├── controller/
-│   │   │       ├── service/
-│   │   │       ├── repository/
-│   │   │       ├── entity/
-│   │   │       └── config/
-│   │   └── resources/
-│   │       ├── static/
-│   │       │   ├── css/
-│   │       │   ├── js/
-│   │       │   └── images/
-│   │       ├── templates/
-│   │       └── application.properties
-│   └── test/
-├── pom.xml
+├── docs/                         # ARCHITECTURE_NOTES.md, DECISIONS.md
+├── splitixy-web/
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/splitixy/
+│   │   │   │   ├── controller/      # MVC controllers (config/ holds SecConfig)
+│   │   │   │   ├── service/         # business logic, scheduler, AI services
+│   │   │   │   ├── repository/      # Spring Data JPA repositories
+│   │   │   │   └── entity/          # JPA entities
+│   │   │   └── resources/
+│   │   │       ├── static/css/      # tokens, components, layout, page styles
+│   │   │       ├── static/js/       # app shell, charts, page scripts
+│   │   │       ├── templates/       # Thymeleaf pages and fragments/layout.html
+│   │   │       └── application.properties
+│   │   └── test/
+│   └── pom.xml
+├── Dockerfile
+├── docker-compose.yml
 └── README.md
 ```
-
-*The package and folder names above represent the intended organization; adjust them if your current project structure differs.*
 
 ## 💡 How It Works
 
@@ -170,8 +187,9 @@ Splitixy/
 3. Record an expense and select who paid.
 4. Choose an equal or custom split.
 5. Optionally create a group budget and track expenses against its period and category allocations.
-6. Splitixy calculates each member's share.
-7. View balances to understand who owes whom.
+6. Plan a trip with the group, or set up a recurring expense for bills that repeat.
+7. Splitixy calculates each member's share.
+8. View balances to understand who owes whom, and settle up.
 
 ## 🎯 Project Goal
 
