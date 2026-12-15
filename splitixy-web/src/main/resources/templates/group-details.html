@@ -61,7 +61,7 @@
                                 </span>
                                 <time th:if="${expense.expenseDate != null}" class="expense-time"
                                       th:datetime="${expense.expenseDate}"
-                                      th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy HH:mm')}">Date</time>
+                                      th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy')}">Date</time>
                             </p>
                             <ul th:if="${!expense.shares.isEmpty()}" class="share-list" aria-label="Shares">
                                 <li th:each="share : ${expense.shares}">

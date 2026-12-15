@@ -155,7 +155,8 @@ public class SpendingInsightsController {
     private String redirectUrl(Selection selection) {
         return "redirect:/spending-insights?period=" + selection.period()
                 + "&startDate=" + selection.startDate()
-                + "&endDate=" + selection.endDate();
+                + "&endDate=" + selection.endDate()
+                + "&view=ai";
     }
 
     private SpendingInsightsDto emptyInsights(LocalDate startDate, LocalDate endDate) {

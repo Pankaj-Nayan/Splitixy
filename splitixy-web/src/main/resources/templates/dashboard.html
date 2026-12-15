@@ -11,49 +11,126 @@
     <th:block th:replace="~{fragments/layout :: appChrome('dashboard')}"></th:block>
 
     <main id="main-content" class="page-content page-content-wide">
-        <header class="page-heading page-heading-row">
-            <div>
-                <h1>Welcome back, <span th:text="${session.loggedInUser.fullName}">User</span></h1>
-                <p>Here’s where your shared spending stands.</p>
+        <header class="page-header">
+            <div class="page-header-copy">
+                <p class="eyebrow" th:text="${#temporals.format(#temporals.createToday(), 'EEEE, d MMMM')}">Today</p>
+                <h1>Welcome back, <em th:text="${session.loggedInUser.fullName}">User</em></h1>
+                <p class="page-subtitle">Here’s where your shared spending stands.</p>
             </div>
-            <a class="app-button" th:href="@{/my-groups}">Add an expense</a>
+            <div class="page-header-actions quick-actions" aria-label="Quick actions">
+                <a class="btn btn-ghost" th:href="@{/create-group}">
+                    <svg th:replace="~{fragments/layout :: icon('users')}"></svg><span>Create group</span>
+                </a>
+                <a class="btn btn-primary" th:href="@{/expenses/new}">
+                    <svg th:replace="~{fragments/layout :: icon('plus')}"></svg><span>Add expense</span>
+                </a>
+            </div>
         </header>
 
         <p th:if="${param.error}" class="status-message" role="alert">
             That GitHub account is already linked to a different Splitixy account.
         </p>
 
-        <section class="summary-section" aria-labelledby="summary-title">
+        <section aria-labelledby="summary-title">
             <h2 id="summary-title" class="visually-hidden">Your financial summary</h2>
-            <ul class="summary-strip">
-                <li class="summary-item summary-net">
-                    <span class="summary-label">Net balance</span>
-                    <strong class="money money-lg">₹<span th:text="${#numbers.formatDecimal(summary.netBalance, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
-                    <small>Paid minus your own shares</small>
-                </li>
-                <li class="summary-item">
-                    <span class="summary-label">You owe</span>
-                    <strong class="money balance-negative">₹<span th:text="${#numbers.formatDecimal(summary.totalOwed, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
-                </li>
-                <li class="summary-item">
-                    <span class="summary-label">You’re owed</span>
-                    <strong class="money balance-positive">₹<span th:text="${#numbers.formatDecimal(summary.totalReceivable, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
-                </li>
-                <li class="summary-item">
-                    <span class="summary-label">Total paid</span>
-                    <strong class="money">₹<span th:text="${#numbers.formatDecimal(summary.totalPaid, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
-                </li>
-                <li class="summary-item">
-                    <span class="summary-label">Your shares</span>
-                    <strong class="money">₹<span th:text="${#numbers.formatDecimal(summary.personalShares, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
-                </li>
-            </ul>
+            <div class="stat-grid dashboard-stats">
+                <div class="stat">
+                    <span class="stat-label">Total paid</span>
+                    <strong class="stat-value">₹<span th:text="${#numbers.formatDecimal(summary.totalPaid, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                    <span class="stat-note">Expenses you paid for in full</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">You owe</span>
+                    <strong class="stat-value" th:classappend="${summary.totalOwed.signum() > 0} ? 'balance-negative'">₹<span th:text="${#numbers.formatDecimal(summary.totalOwed, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                    <span class="stat-note">Across all groups</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Owed to you</span>
+                    <strong class="stat-value" th:classappend="${summary.totalReceivable.signum() > 0} ? 'balance-positive'">₹<span th:text="${#numbers.formatDecimal(summary.totalReceivable, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                    <span class="stat-note">Net balance ₹<span th:text="${#numbers.formatDecimal(summary.netBalance, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Active groups</span>
+                    <strong class="stat-value" th:text="${groups.size()}">0</strong>
+                    <span class="stat-note"><a th:href="@{/my-groups}">View groups</a></span>
+                </div>
+            </div>
             <p th:unless="${summary.complete}" class="status-message" role="alert">
                 Some incomplete expense records are excluded.
             </p>
         </section>
 
-        <div class="dashboard-grid">
+        <div class="dashboard-columns">
+            <section class="panel" aria-labelledby="trend-title">
+                <div class="panel-heading">
+                    <h2 id="trend-title">Spending overview</h2>
+                    <span class="panel-meta">Your share, last 6 months</span>
+                </div>
+                <div th:if="${dashboard.spendingTrend.isEmpty()}" class="empty-state">
+                    No spending recorded yet. Your monthly share will be charted here.
+                </div>
+                <div th:unless="${dashboard.spendingTrend.isEmpty()}" class="dashboard-chart">
+                    <canvas id="dashboardTrendChart" aria-label="Your share of spending per month" role="img"></canvas>
+                    <div class="trend-data" hidden>
+                        <span th:each="point : ${dashboard.spendingTrend}"
+                              th:data-label="${point.label}" th:data-value="${point.total}"></span>
+                    </div>
+                </div>
+                <a class="panel-link" th:href="@{/spending-insights}">Open analytics</a>
+            </section>
+
+            <section class="panel" aria-labelledby="budget-title">
+                <div class="panel-heading">
+                    <h2 id="budget-title">Budget progress</h2>
+                    <a class="panel-meta" th:href="@{/budgets}">All budgets</a>
+                </div>
+                <p th:if="${dashboard.budgets.isEmpty()}" class="empty-state">
+                    No budget is running right now. Group creators can plan one from a group’s budget page.
+                </p>
+                <ul th:unless="${dashboard.budgets.isEmpty()}" class="progress-list">
+                    <li th:each="budget : ${dashboard.budgets}">
+                        <div class="progress-list-head">
+                            <a class="data-row-title"
+                               th:href="@{'/group/' + ${budget.budget.group.groupId} + '/budgets/' + ${budget.budget.budgetId}}"
+                               th:text="${budget.budget.budgetName}">Budget</a>
+                            <span class="money">₹<span th:text="${#numbers.formatDecimal(budget.spent, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                <small>of ₹<span th:text="${#numbers.formatDecimal(budget.budget.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></small></span>
+                        </div>
+                        <div class="progress"
+                             th:classappend="${budget.percentConsumed >= 100} ? 'progress-danger' : (${budget.percentConsumed >= 75} ? 'progress-warning' : '')"
+                             role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                             th:aria-valuenow="${budget.percentConsumed > 100 ? 100 : budget.percentConsumed}"
+                             th:aria-label="${budget.budget.budgetName} + ' budget used'">
+                            <span th:style="'width:' + ${budget.percentConsumed > 100 ? 100 : budget.percentConsumed} + '%'"></span>
+                        </div>
+                        <small class="data-row-meta" th:text="${budget.status} + ' · ' + ${#numbers.formatDecimal(budget.percentConsumed, 1, 0)} + '% used'">On track</small>
+                    </li>
+                </ul>
+            </section>
+        </div>
+
+        <div class="dashboard-columns">
+            <section class="panel" aria-labelledby="recent-title">
+                <div class="panel-heading">
+                    <h2 id="recent-title">Recent expenses</h2>
+                    <a class="panel-meta" th:href="@{/history}">All expenses</a>
+                </div>
+                <div th:if="${dashboard.recentExpenses.isEmpty()}" class="empty-state empty-state-action">
+                    <span>Nothing recorded yet. Add your first shared expense to see it here.</span>
+                    <a class="btn btn-secondary btn-sm" th:href="@{/expenses/new}">Add expense</a>
+                </div>
+                <ul th:unless="${dashboard.recentExpenses.isEmpty()}" class="data-list">
+                    <li th:each="expense : ${dashboard.recentExpenses}" class="data-row-link">
+                        <span class="data-row-main">
+                            <a class="data-row-title" th:href="@{'/group/' + ${expense.groupId}}" th:text="${expense.description}">Expense</a>
+                            <span class="data-row-meta"
+                                  th:text="${expense.groupName} + ' · paid by ' + ${expense.payerName} + ' · ' + ${#temporals.format(expense.expenseDate, 'dd MMM')}">Group</span>
+                        </span>
+                        <span class="money">₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                    </li>
+                </ul>
+            </section>
+
             <section class="panel" aria-labelledby="settlements-title">
                 <div class="panel-heading">
                     <h2 id="settlements-title">Outstanding settlements</h2>
@@ -108,38 +185,37 @@
                     </li>
                 </ul>
             </section>
-
-            <aside class="panel dashboard-sidebar" aria-labelledby="quick-actions-title">
-                <div class="panel-heading">
-                    <h2 id="quick-actions-title">Quick actions</h2>
-                </div>
-                <nav class="action-list" aria-labelledby="quick-actions-title">
-                    <a th:href="@{/create-group}" class="action-link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                        <span><strong>Create a group</strong><small>Start sharing expenses</small></span>
-                    </a>
-                    <a th:href="@{/my-groups}" class="action-link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9 8.5h6M9 12.5h6"/></svg>
-                        <span><strong>Add an expense</strong><small>Choose a group to continue</small></span>
-                    </a>
-                    <a th:href="@{/my-groups}" class="action-link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10.5" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 7-2.6"/></svg>
-                        <span><strong>Browse groups</strong><small>Members and balances</small></span>
-                    </a>
-                    <a th:href="@{/spending-insights}" class="action-link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16v-4M11 16V8M15.5 16v-6M20 16V5"/></svg>
-                        <span><strong>Spending insights</strong><small>Your share and trends</small></span>
-                    </a>
-                    <a th:href="@{/payment-history}" class="action-link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M3.5 10h17M7 14.5h3"/></svg>
-                        <span><strong>Payment history</strong><small>Settlements paid and received</small></span>
-                    </a>
-                </nav>
-            </aside>
         </div>
+
+        <section class="panel" aria-labelledby="activity-title">
+            <div class="panel-heading">
+                <h2 id="activity-title">Group activity</h2>
+                <a class="panel-meta" th:href="@{/my-groups}">All groups</a>
+            </div>
+            <div th:if="${dashboard.groupActivity.isEmpty()}" class="empty-state empty-state-action">
+                <span>You’re not in any group yet.</span>
+                <a class="btn btn-secondary btn-sm" th:href="@{/create-group}">Create a group</a>
+            </div>
+            <ul th:unless="${dashboard.groupActivity.isEmpty()}" class="data-list">
+                <li th:each="activity : ${dashboard.groupActivity}" class="data-row-link">
+                    <span class="avatar avatar-square" aria-hidden="true"
+                          th:text="${#strings.toUpperCase(#strings.substring(activity.groupName, 0, 1))}">G</span>
+                    <span class="data-row-main">
+                        <a class="data-row-title" th:href="@{'/group/' + ${activity.groupId}}" th:text="${activity.groupName}">Group</a>
+                        <span class="data-row-meta" th:if="${activity.lastExpenseAt != null}"
+                              th:text="'Latest: ' + ${activity.lastDescription} + ' by ' + ${activity.lastPayer} + ', ' + ${#temporals.format(activity.lastExpenseAt, 'dd MMM')}">Latest</span>
+                        <span class="data-row-meta" th:if="${activity.lastExpenseAt == null}">No expenses involving you yet</span>
+                    </span>
+                    <span class="badge" th:text="${activity.expenseCount == 1 ? '1 expense' : activity.expenseCount + ' expenses'}">0 expenses</span>
+                </li>
+            </ul>
+        </section>
     </main>
     <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>
+<script th:if="${!dashboard.spendingTrend.isEmpty()}" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+<script th:if="${!dashboard.spendingTrend.isEmpty()}" th:src="@{/js/chart-theme.js}" defer></script>
+<script th:if="${!dashboard.spendingTrend.isEmpty()}" th:src="@{/js/dashboard.js}" defer></script>
 <script th:src="@{/js/reminders.js}" defer></script>
 <script th:src="@{/js/settlements.js}" defer></script>
 </body>

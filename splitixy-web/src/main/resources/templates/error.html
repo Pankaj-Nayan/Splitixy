@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <title th:text="${status == 404 ? 'Page not found' : 'Something went wrong'} + ' | Splitixy'">Error | Splitixy</title>
+</head>
+<body class="error-page">
+<div class="app-shell">
+    <header class="app-header app-header-public">
+        <div class="app-header-inner">
+            <a class="app-brand" th:href="@{/}" aria-label="Splitixy home">
+                <img th:src="@{/images/brand/splitixy-wordmark.svg}" alt="" width="112" height="29">
+            </a>
+        </div>
+    </header>
+    <main id="main-content" class="page-content page-content-narrow error-content">
+        <p class="eyebrow" th:text="'Error ' + ${status}">Error</p>
+        <h1 class="display" th:if="${status == 404}">Nothing <em>here</em>.</h1>
+        <h1 class="display" th:if="${status == 403}">Not <em>yours</em> to see.</h1>
+        <h1 class="display" th:unless="${status == 404 or status == 403}">Something <em>slipped</em>.</h1>
+        <p class="page-subtitle" th:if="${status == 404}">The page you asked for doesn’t exist or has moved.</p>
+        <p class="page-subtitle" th:if="${status == 403}">You don’t have access to this page.</p>
+        <p class="page-subtitle" th:unless="${status == 404 or status == 403}">The server couldn’t finish that request. Your data hasn’t changed; please try again.</p>
+        <div class="button-row">
+            <a class="btn btn-primary" th:href="@{/dashboard}">Go to dashboard</a>
+            <a class="btn btn-ghost" th:href="@{/}">Home</a>
+        </div>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

@@ -47,7 +47,7 @@
                             </span>
                             <time th:if="${expense.expenseDate != null}" class="expense-time"
                                   th:datetime="${expense.expenseDate}"
-                                  th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy HH:mm')}">Date</time>
+                                  th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy')}">Date</time>
                         </p>
                         <p th:if="${expense.shares.isEmpty()}" class="status-message" role="alert">
                             Legacy expense shares are missing; it is excluded from reliable balance calculations.

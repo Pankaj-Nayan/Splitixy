@@ -1,6 +1,8 @@
 /* Group budgets: list, form and progress dashboard. Layout only. */
 
 .budget-heading {
+    padding-bottom: 20px;
+    border-bottom: var(--hairline);
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;

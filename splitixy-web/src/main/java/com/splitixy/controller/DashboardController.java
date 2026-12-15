@@ -1,30 +1,19 @@
 package com.splitixy.controller;
 
-import com.splitixy.entity.ExpenseGroup;
 import com.splitixy.entity.User;
-import com.splitixy.service.BalanceService;
-import com.splitixy.service.ExpenseGroupService;
+import com.splitixy.service.DashboardService;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.ui.Model;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 @Controller
 public class DashboardController {
 
-    private final BalanceService balanceService;
-    private final ExpenseGroupService expenseGroupService;
+    private final DashboardService dashboardService;
 
-    public DashboardController(
-            BalanceService balanceService,
-            ExpenseGroupService expenseGroupService) {
-        this.balanceService = balanceService;
-        this.expenseGroupService = expenseGroupService;
+    public DashboardController(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
     }
 
     @GetMapping("/dashboard")
@@ -33,31 +22,13 @@ public class DashboardController {
         if (!(currentUser instanceof User user) || user.getId() == null) {
             return "redirect:/login";
         }
-        List<ExpenseGroup> groups = expenseGroupService.getMyGroups(user.getId());
-        List<BalanceService.Debt> debts = new ArrayList<>();
-        Set<Integer> manageableGroupIds = new HashSet<>();
-        boolean incomplete = false;
-        for (ExpenseGroup group : groups) {
-            if (user.getId().equals(group.getCreatedBy())) {
-                manageableGroupIds.add(group.getGroupId());
-            }
-            try {
-                for (BalanceService.Debt debt :
-                        balanceService.calculateDebts(group.getGroupId())) {
-                    if (user.getId().equals(debt.getDebtorId())
-                            || user.getId().equals(debt.getCreditorId())) {
-                        debts.add(debt);
-                    }
-                }
-            } catch (BalanceService.IncompleteExpenseDataException exception) {
-                incomplete = true;
-            }
-        }
-        model.addAttribute("groups", groups);
-        model.addAttribute("debts", debts);
-        model.addAttribute("manageableGroupIds", manageableGroupIds);
-        model.addAttribute("summary", balanceService.calculatePersonalSummary(user.getId()));
-        model.addAttribute("accountingIncomplete", incomplete);
+        DashboardService.Dashboard dashboard = dashboardService.build(user.getId());
+        model.addAttribute("dashboard", dashboard);
+        model.addAttribute("groups", dashboard.groups());
+        model.addAttribute("debts", dashboard.debts());
+        model.addAttribute("manageableGroupIds", dashboard.manageableGroupIds());
+        model.addAttribute("summary", dashboard.summary());
+        model.addAttribute("accountingIncomplete", dashboard.accountingIncomplete());
         return "dashboard";
     }
 }

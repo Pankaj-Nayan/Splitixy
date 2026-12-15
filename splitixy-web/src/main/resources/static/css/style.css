@@ -286,7 +286,18 @@ th.money,
     gap: 12px;
 }
 
-.app-nav-public a:not(.app-button) {
+.app-nav a.btn,
+.app-nav a.btn:hover {
+    align-self: center;
+    padding: 0 14px;
+    color: var(--bg-raised);
+}
+
+.app-nav a.btn::after {
+    display: none;
+}
+
+.app-nav-public a:not(.app-button):not(.btn) {
     align-self: stretch;
 }
 
@@ -318,12 +329,20 @@ th.money,
 
 .page-heading {
     display: grid;
-    gap: 6px;
+    gap: 8px;
+    padding-bottom: 20px;
+    border-bottom: var(--hairline);
 }
 
-.page-heading p {
-    max-width: 64ch;
-    color: var(--text-muted);
+/* Subtitles under page titles: italic serif, like .page-subtitle */
+.page-heading p:not(.budget-eyebrow):not(.status-message),
+.page-heading-row > div > p {
+    max-width: 62ch;
+    color: var(--ink-muted);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-style: italic;
+    line-height: 1.35;
 }
 
 .page-heading-row {
@@ -808,7 +827,7 @@ th.money,
 }
 
 .summary-net {
-    background: linear-gradient(90deg, var(--accent-wash), transparent 85%);
+    background: var(--bg-sunken);
     border-radius: var(--radius-lg) 0 0 var(--radius-lg);
 }
 

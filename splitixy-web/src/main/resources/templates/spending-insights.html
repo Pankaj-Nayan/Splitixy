@@ -12,10 +12,11 @@
     <th:block th:replace="~{fragments/layout :: appChrome(${navActive ?: 'analytics'})}"></th:block>
 
     <main id="main-content" class="page-content page-content-wide insights-content">
-        <header class="insights-heading">
+        <header class="insights-heading" th:with="ai=${insightsView == 'ai'}">
             <div>
-                <h1>Smart Spending Insights</h1>
-                <p>Understand your share of shared expenses, compare periods, and spot meaningful changes.</p>
+                <h1 th:text="${ai} ? 'Smart Spending Insights' : 'Analytics'">Analytics</h1>
+                <p th:if="${ai}">An AI reading of your calculated spending, with the patterns worth a second look.</p>
+                <p th:unless="${ai}">Your share of shared expenses, by category and over time.</p>
             </div>
             <span class="insights-date" th:text="${#temporals.format(insights.startDate, 'dd MMM yyyy')
                 + ' — ' + #temporals.format(insights.endDate, 'dd MMM yyyy')}">Date range</span>
@@ -30,7 +31,19 @@
             Some expenses have duplicate or invalid shares. Those shares are excluded from your personal totals.
         </p>
 
+        <nav class="tabs" aria-label="Spending views">
+            <a th:href="@{/spending-insights(period=${selectedPeriod},startDate=${startDate},endDate=${endDate})}"
+               th:attr="aria-current=${insightsView != 'ai'} ? 'page' : null">
+                <svg th:replace="~{fragments/layout :: icon('chart')}"></svg>Analytics
+            </a>
+            <a th:href="@{/spending-insights(period=${selectedPeriod},startDate=${startDate},endDate=${endDate},view='ai')}"
+               th:attr="aria-current=${insightsView == 'ai'} ? 'page' : null">
+                <svg th:replace="~{fragments/layout :: icon('bulb')}"></svg>AI insights
+            </a>
+        </nav>
+
         <form class="insights-filter" th:action="@{/spending-insights}" method="get">
+            <input th:if="${insightsView == 'ai'}" type="hidden" name="view" value="ai">
             <label for="period">Date range</label>
             <select id="period" name="period">
                 <option value="this-month" th:selected="${selectedPeriod == 'this-month'}">This month</option>
@@ -91,7 +104,7 @@
             </span>
         </p>
 
-        <div class="insights-grid">
+        <div class="insights-grid" th:if="${insightsView != 'ai'}">
             <section class="insights-panel category-panel" aria-labelledby="categories-title">
                 <div class="panel-heading">
                     <div>
@@ -139,7 +152,7 @@
             </section>
         </div>
 
-        <section class="insights-panel category-comparison-panel" aria-labelledby="changes-title">
+        <section th:if="${insightsView != 'ai'}" class="insights-panel category-comparison-panel" aria-labelledby="changes-title">
             <div class="panel-heading">
                 <div>
                     <h2 id="changes-title">Category changes</h2>
@@ -164,7 +177,7 @@
             </ul>
         </section>
 
-        <section class="insights-panel alerts-panel" aria-labelledby="alerts-title">
+        <section th:if="${insightsView == 'ai'}" class="insights-panel alerts-panel" aria-labelledby="alerts-title">
             <div class="panel-heading">
                 <div>
                     <h2 id="alerts-title">Unusual spending</h2>
@@ -185,7 +198,12 @@
             </ul>
         </section>
 
-        <section class="insights-panel ai-panel" aria-labelledby="ai-title">
+        <section th:if="${insightsView != 'ai'}" class="alert alert-info insights-ai-teaser">
+            Want a plain-language reading of these numbers?
+            <a th:href="@{/spending-insights(period=${selectedPeriod},startDate=${startDate},endDate=${endDate},view='ai')}">Open AI insights</a>
+        </section>
+
+        <section th:if="${insightsView == 'ai'}" class="insights-panel ai-panel" aria-labelledby="ai-title">
             <div class="panel-heading">
                 <h2 id="ai-title">AI spending commentary</h2>
                 <span>Uses aggregated metrics only</span>

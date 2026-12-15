@@ -1,6 +1,8 @@
 /* Smart Spending Insights. Layout only; tokens and type come from style.css. */
 
 .insights-heading {
+    padding-bottom: 20px;
+    border-bottom: var(--hairline);
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -14,8 +16,12 @@
 }
 
 .insights-heading p {
-    max-width: 64ch;
-    color: var(--text-muted);
+    max-width: 62ch;
+    color: var(--ink-muted);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-style: italic;
+    line-height: 1.35;
 }
 
 .insights-date {
@@ -108,7 +114,7 @@
 }
 
 .insight-metric-primary {
-    background: linear-gradient(180deg, var(--accent-wash), transparent);
+    background: var(--accent-wash);
 }
 
 .insight-metric-primary strong {
