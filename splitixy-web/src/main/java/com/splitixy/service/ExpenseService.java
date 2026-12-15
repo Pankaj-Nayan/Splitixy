@@ -50,6 +50,15 @@ public class ExpenseService {
         this.userService = userService;
     }
 
+    private com.splitixy.repository.GroupDepartureRepository groupDepartureRepository;
+
+    /** Optional so existing constructors and tests keep working. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setGroupDepartureRepository(
+            com.splitixy.repository.GroupDepartureRepository groupDepartureRepository) {
+        this.groupDepartureRepository = groupDepartureRepository;
+    }
+
     @Transactional(readOnly = true)
     public List<ExpenseGroup> getGroupsForUser(Integer userId) {
         List<Integer> groupIds = groupMemberRepository.findByIdUserId(userId).stream()
@@ -99,6 +108,7 @@ public class ExpenseService {
         Expense existingExpense = expenseRepository.findById(expenseId)
                 .orElseThrow(() -> new IllegalArgumentException("Expense not found"));
         requireExpenseManager(existingExpense, userId);
+        requireNoFormerMembers(existingExpense);
         if (!groupMemberRepository.existsById(
                 new GroupMemberId(updatedExpense.getGroupId(), userId))) {
             throw new IllegalArgumentException("You must belong to the selected group");
@@ -124,6 +134,7 @@ public class ExpenseService {
         Expense expense = expenseRepository.findById(expenseId)
                 .orElseThrow(() -> new IllegalArgumentException("Expense not found"));
         requireExpenseManager(expense, userId);
+        requireNoFormerMembers(expense);
         expenseSplitRepository.deleteByExpenseId(expenseId);
         expenseRepository.delete(expense);
     }
@@ -215,6 +226,41 @@ public class ExpenseService {
             expenseSplit.setUserId(share.getKey());
             expenseSplit.setAmountOwed(share.getValue());
             expenseSplitRepository.save(expenseSplit);
+        }
+    }
+
+    /**
+     * Someone who left the group was settled up at that point. Changing or deleting an expense
+     * they paid for or shared would leave them owing or owed money outside the group.
+     */
+    private void requireNoFormerMembers(Expense expense) {
+        if (involvesFormerMember(expense)) {
+            throw new ExpenseLockedException(
+                    "This expense involves someone who has left the group, so it can't be changed or deleted");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean involvesFormerMember(Expense expense) {
+        if (groupDepartureRepository == null || expense == null) {
+            return false;
+        }
+        Set<Integer> departed = groupDepartureRepository.findByGroupId(expense.getGroupId()).stream()
+                .map(com.splitixy.entity.GroupDeparture::getUserId)
+                .filter(id -> !groupMemberRepository.existsById(new GroupMemberId(expense.getGroupId(), id)))
+                .collect(Collectors.toSet());
+        if (departed.isEmpty()) {
+            return false;
+        }
+        return departed.contains(expense.getPaidBy())
+                || expenseSplitRepository.findByExpenseId(expense.getExpenseId()).stream()
+                        .anyMatch(split -> departed.contains(split.getUserId()));
+    }
+
+    /** An IllegalArgumentException, so existing callers keep handling it as before. */
+    public static class ExpenseLockedException extends IllegalArgumentException {
+        public ExpenseLockedException(String message) {
+            super(message);
         }
     }
 

@@ -7,7 +7,7 @@ Splitixy is a group expense management application designed to make sharing expe
 ## ✨ Features
 
 - **User Authentication** – Register and log in to your account.
-- **Group Management** – Create groups and add members.
+- **Group Management** – Create groups and add members. Members who are settled up can leave a group; their past expenses stay and the group's balances keep working.
 - **Group Budgets** – Set date-bound group budgets, allocate category limits, track full expense amounts, view spending charts, and see threshold alerts.
 - **Expense Tracking** – Record shared expenses with descriptions and amounts.
 - **AI Expense Assistant** – Describe a group expense in natural language, review the extracted details, and confirm before it is saved.

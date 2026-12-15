@@ -122,7 +122,7 @@ public class NotificationService {
         List<Notification> notificationsFor(Integer userId);
     }
 
-    public enum Kind { BALANCE, BUDGET, ACCOUNTING, RECURRING }
+    public enum Kind { BALANCE, BUDGET, ACCOUNTING, RECURRING, GROUP }
 
     public enum Severity {
         DANGER(0), WARNING(1), INFO(2);

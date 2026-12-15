@@ -56,6 +56,7 @@ updated on 2026-12-16 once that work landed. Sections marked *(new)* describe th
 | `TripBudgetCategory` *(new)* | `trip_budget_categories` | trip, category_name, allocated_amount; unique (trip_id, category_name) |
 | `RecurringExpense` *(new)* | `recurring_expenses` | `@Version`; group_id, description, amount, currency, category, paid_by, split_type, frequency, interval_count, start/anchor/end date, next_index, next_occurrence_date, status (ACTIVE/PAUSED/CANCELLED/ENDED), status_reason, paused_by_system, last_generated_date, created_by |
 | `RecurringExpenseShare` *(new, embeddable)* | `recurring_expense_shares` | recurring_expense_id, user_id, share_amount (null for EQUAL) |
+| `GroupDeparture` *(new)* | `group_departures` | group_id, user_id, left_at; unique (group_id, user_id) |
 | `RecurringExpenseOccurrence` *(new)* | `recurring_expense_occurrences` | recurring_expense_id, occurrence_date, expense_id, generated_at; **unique (recurring_expense_id, occurrence_date)** |
 
 New nullable columns on `expenses` *(new)*: `trip_id` and `recurring_expense_id`. Existing
@@ -100,6 +101,7 @@ expense moves to another group).
 | GET | `/my-groups` | ExpenseGroupController | `my-groups` | |
 | GET | `/group/{groupId}` | ExpenseGroupController | `group-details` | members, addable users, history, balances, debts |
 | POST | `/group/{groupId}/add-member` | ExpenseGroupController | redirect | creator only, `userId` |
+| POST | `/group/{groupId}/leave` *(new)* | GroupLeaveController | redirect `/my-groups` (flash `leftGroup`) or `/group/{id}` (flash `leaveError`) | any member except the creator, balance must be zero |
 | GET | `/group/{groupId}/expense/add` | ExpenseController | `add-expense` | |
 | POST | `/group/{groupId}/expense/add` | ExpenseController | redirect `/group/{id}` or form with `error` | `amount`, `description`, `splitType`, `paidBy`, `category`, `expenseDate`, `amount_{userId}` |
 | GET | `/group/{groupId}/expenses` | ExpenseController | `expense-history` | group history |
@@ -251,6 +253,20 @@ schedules the system paused and recurring expenses due today, tomorrow or overdu
   unique key and `@Version`.
 - `RecurringExpenseScheduler`: `@Scheduled` with `splitixy.recurring.initial-delay` (10 s) and
   `splitixy.recurring.scheduler-interval` (15 min); `splitixy.recurring.enabled=false` disables it.
+
+## Leaving a group *(new)*
+
+- `GroupLeaveService.check/leave`: the group creator can't leave. Everyone else can leave once
+  the group's balances can be worked out and their own balance is exactly zero. `leave` locks
+  the group row (like settlements), deletes the membership, records a `GroupDeparture`, removes
+  the user from the group's trips and pauses ACTIVE recurring schedules they pay or share.
+- `BalanceService` treats recorded former members as valid on past expenses and leaves them out
+  of the results while their balance is zero. A member removed *without* a departure record still
+  raises `IncompleteExpenseDataException`, as before.
+- `ExpenseService.updateExpense/deleteExpense` refuse (`ExpenseLockedException`, a subclass of
+  `IllegalArgumentException`) when the expense's payer or a participant has left, because changing it
+  would leave the former member owing or owed money outside the group.
+- `DepartureNotificationSource` tells remaining members who left in the last 14 days.
 
 ## Spending analytics and insights
 

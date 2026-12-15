@@ -61,10 +61,20 @@ public class BalanceService {
         this.paymentSettlementRepository = paymentSettlementRepository;
     }
 
+    private com.splitixy.repository.GroupDepartureRepository groupDepartureRepository;
+
+    /** Optional so existing constructors and tests keep working; when absent nobody counts as a former member. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setGroupDepartureRepository(
+            com.splitixy.repository.GroupDepartureRepository groupDepartureRepository) {
+        this.groupDepartureRepository = groupDepartureRepository;
+    }
+
     public Map<Integer, BigDecimal> calculateBalances(Integer groupId) {
         Set<Integer> memberIds = memberIds(groupId);
+        Set<Integer> formerIds = formerMemberIds(groupId, memberIds);
         Map<Integer, BigDecimal> balances = applyExpenses(
-                memberIds, expenseService.getExpensesByGroup(groupId));
+                union(memberIds, formerIds), expenseService.getExpensesByGroup(groupId));
 
         if (paymentSettlementRepository != null) {
             for (com.splitixy.entity.PaymentSettlement settlement :
@@ -89,6 +99,7 @@ public class BalanceService {
         }
 
         balances.replaceAll((id, amount) -> amount.setScale(2, RoundingMode.HALF_UP));
+        dropSettledFormerMembers(balances, formerIds);
         return balances;
     }
 
@@ -99,14 +110,43 @@ public class BalanceService {
      */
     public Map<Integer, BigDecimal> calculateBalancesForExpenses(
             Integer groupId, List<Expense> expenses) {
-        Map<Integer, BigDecimal> balances = applyExpenses(memberIds(groupId), expenses);
+        Set<Integer> memberIds = memberIds(groupId);
+        Set<Integer> formerIds = formerMemberIds(groupId, memberIds);
+        Map<Integer, BigDecimal> balances = applyExpenses(union(memberIds, formerIds), expenses);
         balances.replaceAll((id, amount) -> amount.setScale(2, RoundingMode.HALF_UP));
+        dropSettledFormerMembers(balances, formerIds);
         return balances;
     }
 
     /** Who-owes-whom for a subset of a group's expenses; see {@link #calculateBalancesForExpenses}. */
     public List<Debt> calculateDebtsForExpenses(Integer groupId, List<Expense> expenses) {
         return debtsFrom(groupId, calculateBalancesForExpenses(groupId, expenses));
+    }
+
+    /** People who left the group through the leave action and are not members again. */
+    private Set<Integer> formerMemberIds(Integer groupId, Set<Integer> memberIds) {
+        if (groupDepartureRepository == null) {
+            return Set.of();
+        }
+        return groupDepartureRepository.findByGroupId(groupId).stream()
+                .map(com.splitixy.entity.GroupDeparture::getUserId)
+                .filter(id -> !memberIds.contains(id))
+                .collect(Collectors.toSet());
+    }
+
+    private static Set<Integer> union(Set<Integer> first, Set<Integer> second) {
+        if (second.isEmpty()) {
+            return first;
+        }
+        Set<Integer> all = new HashSet<>(first);
+        all.addAll(second);
+        return all;
+    }
+
+    /** Former members are settled when they leave, so they only appear if something changed since. */
+    private static void dropSettledFormerMembers(Map<Integer, BigDecimal> balances, Set<Integer> formerIds) {
+        formerIds.forEach(id -> balances.computeIfPresent(id,
+                (key, amount) -> amount.signum() == 0 ? null : amount));
     }
 
     private Set<Integer> memberIds(Integer groupId) {

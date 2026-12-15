@@ -26,6 +26,7 @@
                     <span class="notification-icon" aria-hidden="true" th:switch="${item.kind.name()}">
                         <th:block th:case="'BUDGET'"><svg th:replace="~{fragments/layout :: icon('wallet')}"></svg></th:block>
                         <th:block th:case="'RECURRING'"><svg th:replace="~{fragments/layout :: icon('repeat')}"></svg></th:block>
+                        <th:block th:case="'GROUP'"><svg th:replace="~{fragments/layout :: icon('users')}"></svg></th:block>
                         <th:block th:case="'ACCOUNTING'"><svg th:replace="~{fragments/layout :: icon('alert')}"></svg></th:block>
                         <th:block th:case="*"><svg th:replace="~{fragments/layout :: icon('card')}"></svg></th:block>
                     </span>

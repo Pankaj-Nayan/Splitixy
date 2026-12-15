@@ -144,3 +144,21 @@ The final contrast check found `--ink-faint` (#857B88, 3.7:1) on small text: pan
 footnotes and "optional" labels. It is now #726875, the lightest shade that reaches 4.5:1 on
 `--bg`, `--bg-raised` and `--bg-sunken`, so every text token meets WCAG AA. It stays a little
 lighter than `--ink-muted`.
+
+## D19 — Leaving a group (2026-12-16)
+
+- **Who can leave:** any member except the group's creator, because the app can't transfer
+  ownership and the group would have no manager.
+- **Settled up first:** a member must have a balance of exactly zero, and the group's balances
+  must be computable, before they can leave. A pessimistic lock on the group row (the same one
+  settlements take) keeps the check and the removal consistent.
+- **Departure record:** past expenses keep the former member as payer or participant.
+  `BalanceService` previously treated any non-member on an expense as broken data. It now
+  accepts users with a `group_departures` record and still reports anyone else as broken, so the
+  existing behaviour and tests are unchanged.
+- **Locked expenses:** expenses involving a former member can't be edited or deleted, because
+  doing so would leave that person owing or owed money in a group they're no longer in.
+- **Knock-on effects:** the member is removed from the group's trips. Recurring schedules they
+  pay or share are paused immediately, using the same system pause and notification as
+  generation-time detection, instead of waiting for the next due date.
+- **Rejoining:** the group creator can add them back as usual.

@@ -23,6 +23,11 @@
             <a class="app-button" th:href="@{'/group/' + ${groupId} + '/expense/add'}">Add expense</a>
         </header>
 
+        <p th:if="${leaveError != null}" class="alert alert-danger" role="alert" th:text="${leaveError}">Can't leave</p>
+        <p th:if="${param.expenseLocked}" class="alert alert-danger" role="alert">
+            That expense involves someone who has left the group, so it can't be changed or deleted.
+        </p>
+
         <nav class="subnav" aria-label="Group tools">
             <a th:href="@{'/group/' + ${groupId} + '/expenses'}">Expense history</a>
             <a th:href="@{'/group/' + ${groupId} + '/budgets'}">Budgets</a>
@@ -182,6 +187,23 @@
                             </select>
                             <button class="app-button-secondary" type="submit">Add member</button>
                         </div>
+                    </form>
+                </section>
+
+                <section th:if="${leaveCheck != null and !canManageMembers}" class="panel leave-group"
+                         aria-labelledby="leave-title">
+                    <div class="panel-heading">
+                        <h2 id="leave-title">Leave this group</h2>
+                    </div>
+                    <p th:if="${leaveCheck.allowed}" class="muted-copy">
+                        You’re settled up. After you leave, your past expenses stay in the group, you’re removed
+                        from its trips, and recurring expenses you pay or share are paused.
+                    </p>
+                    <p th:unless="${leaveCheck.allowed}" class="muted-copy" th:text="${leaveCheck.reason}">Settle up first.</p>
+                    <form th:if="${leaveCheck.allowed}" th:action="@{'/group/' + ${groupId} + '/leave'}" method="post"
+                          onsubmit="return confirm('Leave this group? Only the group creator can add you back.');">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-danger-ghost">Leave group</button>
                     </form>
                 </section>
             </div>

@@ -245,6 +245,10 @@ public class ExpenseController {
         model.addAttribute("customShares", selectedGroupId == groupId
                 ? expenseService.getExpenseShares(expenseId)
                 : Map.of());
+        if (expenseService.involvesFormerMember(expense)) {
+            model.addAttribute("error",
+                    "This expense involves someone who has left the group, so it can't be changed or deleted.");
+        }
         return "add-expense";
     }
 
@@ -301,6 +305,8 @@ public class ExpenseController {
         }
         try {
             expenseService.deleteExpense(expenseId, user.getId());
+        } catch (ExpenseService.ExpenseLockedException exception) {
+            return "redirect:/group/" + groupId + "?expenseLocked";
         } catch (IllegalArgumentException exception) {
             return "redirect:/my-groups";
         }

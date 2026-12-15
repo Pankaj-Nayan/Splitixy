@@ -43,6 +43,9 @@ public class ExpenseGroupController {
     @Autowired
     private BalanceService balanceService;
 
+    @Autowired(required = false)
+    private com.splitixy.service.GroupLeaveService groupLeaveService;
+
 
     // Create Group Page
     @GetMapping("/create-group")
@@ -184,6 +187,8 @@ public class ExpenseGroupController {
         model.addAttribute("accountingComplete", accountingError == null);
         model.addAttribute("canManageMembers",
                 currentUser.getId().equals(group.getCreatedBy()));
+        model.addAttribute("leaveCheck", groupLeaveService == null
+                ? null : groupLeaveService.check(groupId, currentUser.getId()));
         model.addAttribute("group", group);
 
 

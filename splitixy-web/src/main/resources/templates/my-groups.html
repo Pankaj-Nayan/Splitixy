@@ -19,6 +19,12 @@
             <a class="app-button" th:href="@{/create-group}">Create group</a>
         </header>
 
+        <p th:if="${leftGroup != null}" class="alert alert-success" role="status">
+            <span th:text="'You left ' + ${leftGroup} + '. Your past expenses stay in the group.'">You left the group.</span>
+            <span th:if="${leftPausedSchedules != null and leftPausedSchedules > 0}"
+                  th:text="${leftPausedSchedules == 1} ? '1 recurring expense you were part of is paused.' : ${leftPausedSchedules} + ' recurring expenses you were part of are paused.'"></span>
+        </p>
+
         <section th:if="${groups.isEmpty()}" class="empty-state empty-state-action" aria-label="No groups">
             <p>You haven’t created any groups yet. Create one to start sharing expenses.</p>
             <a class="app-button" th:href="@{/create-group}">Create your first group</a>
