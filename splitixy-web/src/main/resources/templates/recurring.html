@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/recurring.css}">
+    <title>Recurring Expenses | Splitixy</title>
+</head>
+<body class="recurring-page">
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: appChrome('recurring')}"></th:block>
+
+    <main id="main-content" class="page-content page-content-wide">
+        <header th:replace="~{fragments/layout :: pageHeader('Recurring Expenses', 'Rent, subscriptions and bills that repeat, added to the group on schedule.', ${hasGroups} ? @{/recurring/new} : null, 'New recurring expense')}"></header>
+
+        <p th:if="${param.deleted}" class="alert alert-success" role="status">Schedule deleted. Expenses it already added stay in the group.</p>
+        <p th:if="${param.error}" class="alert alert-danger" role="alert">That recurring expense isn’t available to you.</p>
+
+        <section th:if="${total == 0}" class="empty-state">
+            <svg class="empty-state-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 16a12 12 0 0 1 22-5l2 3"/><path d="M32 8v6h-6"/><path d="M32 24a12 12 0 0 1-22 5l-2-3"/><path d="M8 32v-6h6"/></svg>
+            <h2>Nothing repeats yet</h2>
+            <p th:if="${hasGroups}">Set up rent, a subscription or a monthly bill once and Splitixy adds it to the group each time it’s due.</p>
+            <p th:unless="${hasGroups}">Recurring expenses belong to a group. Create a group first.</p>
+            <a th:if="${hasGroups}" class="btn btn-primary" th:href="@{/recurring/new}">New recurring expense</a>
+            <a th:unless="${hasGroups}" class="btn btn-primary" th:href="@{/create-group}">Create a group</a>
+        </section>
+
+        <th:block th:unless="${total == 0}">
+            <nav class="tabs" aria-label="Recurring expense views">
+                <a th:each="t : ${tabs}" th:href="@{/recurring(tab=${t.key})}"
+                   th:attr="aria-current=${t.key == tab} ? 'page' : null">
+                    <span th:text="${t.label}">Active</span>
+                    <span class="badge" th:classappend="${t.key == 'overdue' and t.count > 0} ? 'badge-warning'"
+                          th:text="${t.count}">0</span>
+                </a>
+            </nav>
+
+            <p th:if="${items.isEmpty()}" class="empty-state" th:switch="${tab}">
+                <span th:case="'upcoming'">Nothing is due in the next 7 days.</span>
+                <span th:case="'overdue'">Nothing is overdue. Due expenses are added automatically.</span>
+                <span th:case="'paused'">No paused schedules.</span>
+                <span th:case="'ended'">No schedules have ended or been cancelled.</span>
+                <span th:case="*">No active schedules.</span>
+            </p>
+
+            <p th:if="${tab == 'overdue' and !items.isEmpty()}" class="alert alert-info">
+                Overdue expenses are added on the scheduler’s next run, oldest first.
+            </p>
+
+            <div th:unless="${items.isEmpty()}" class="panel">
+                <div class="table-scroll">
+                    <table class="data-table recurring-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Expense</th>
+                            <th scope="col">Repeats</th>
+                            <th scope="col">Next</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="num">Amount</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${items}">
+                            <th scope="row">
+                                <a class="data-row-title" th:href="@{'/recurring/' + ${item.id}}" th:text="${item.description}">Rent</a>
+                                <small th:text="${item.groupName} + ' · paid by ' + ${item.payerName}">Group</small>
+                            </th>
+                            <td th:text="${item.rule}">Every month</td>
+                            <td class="recurring-date">
+                                <span th:if="${item.nextDate != null}" th:text="${#temporals.format(item.nextDate, 'dd MMM yyyy')}">date</span>
+                                <span th:unless="${item.nextDate != null}">—</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:switch="${item.status.name()}"
+                                      th:classappend="${item.overdue} ? 'badge-warning' : (${item.status.name() == 'ACTIVE'} ? 'badge-success' : (${item.status.name() == 'PAUSED'} ? 'badge-warning' : ''))">
+                                    <th:block th:case="'ACTIVE'" th:text="${item.overdue} ? 'Overdue' : 'Active'">Active</th:block>
+                                    <th:block th:case="'PAUSED'">Paused</th:block>
+                                    <th:block th:case="'CANCELLED'">Cancelled</th:block>
+                                    <th:block th:case="*">Ended</th:block>
+                                </span>
+                                <small th:if="${item.statusReason != null and item.status.name() == 'PAUSED'}" th:text="${item.statusReason}">reason</small>
+                            </td>
+                            <td class="num" th:text="'₹' + ${#numbers.formatDecimal(item.amount, 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+    </main>
+    <footer th:replace="~{fragments/layout :: appFooter}"></footer>
+</div>
+</body>
+</html>

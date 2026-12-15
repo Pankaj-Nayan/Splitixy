@@ -31,4 +31,9 @@ public interface ExpenseRepository extends JpaRepository<Expense, Integer> {
             "update Expense e set e.tripId = null where e.tripId = :tripId")
     int unlinkTrip(@org.springframework.data.repository.query.Param("tripId") Integer tripId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "update Expense e set e.recurringExpenseId = null where e.recurringExpenseId = :id")
+    int unlinkRecurring(@org.springframework.data.repository.query.Param("id") Integer recurringExpenseId);
+
 }

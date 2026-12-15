@@ -107,3 +107,33 @@ trip clears `trip_id` on its expenses and never deletes them. Editing an expense
 link unless it moves to another group. Trip settlements are computed with
 `BalanceService.calculateDebtsForExpenses`, which reuses the existing validation and arithmetic
 without group-level settlement payments; paying still happens on the group page.
+
+## D15 — Recurring occurrences are computed from an anchor, never chained (2026-12-16)
+
+Occurrence *k* is `anchor + k × interval` (days, weeks, months or years), so a schedule anchored on
+the 31st gives 28/29 Feb and then 31 Mar again instead of drifting to the 28th. A schedule stores
+its anchor and the index of the next occurrence. Editing the repeat rule re-anchors on the new
+first date, which must then be today or later. Amount, payer and share edits keep the rule. New
+schedules can't start in the past: past expenses are added normally, so creating a schedule never
+backfills.
+
+## D16 — Generation, catch-up and duplicates (2026-12-16)
+
+`RecurringExpenseScheduler` runs `RecurringExpenseGenerator` 10 s after startup and then every
+`splitixy.recurring.scheduler-interval` ms (default 15 min; `splitixy.recurring.enabled=false`
+turns it off). Each occurrence runs in its own `REQUIRES_NEW` transaction: an `ExpenseService`
+create, an occurrence row and the schedule's advance. Missed dates are caught up oldest first, at
+most 400 per schedule per run. The unique (schedule, date) key plus `@Version` make a repeated or
+concurrent run a no-op. If the payer or a participant is no longer a group member, the schedule
+is paused with a reason and a notification. Any other failure also pauses it with the error
+message. Resuming starts from the first date on or after today and never backfills dates missed
+while paused. `contextLoads` disables the scheduler so tests never write recurring expenses to
+the local database.
+
+## D17 — Recurring permissions and deletion (2026-12-16)
+
+Group members may view a group's schedules. The schedule's creator or the group's creator may
+edit, pause, resume, cancel or delete it. Cancelling keeps the schedule and its history. Deleting
+removes the schedule and its occurrence rows, clears `expenses.recurring_expense_id` and never
+deletes expenses. The app has no "leave group" action yet, so the member-left pause only applies
+when membership changes by other means. It is implemented and tested for when that action exists.

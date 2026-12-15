@@ -1,0 +1,57 @@
+/* Recurring expense pages. Uses tokens.css / components.css (and trips.css for shared form pieces). */
+
+.recurring-page .tabs { margin-bottom: var(--space-4); }
+
+.recurring-page .tabs a { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+.recurring-table small { display: block; margin-top: 2px; font-weight: 400; }
+
+.recurring-date { white-space: nowrap; }
+
+.recurring-form { max-width: 760px; }
+
+.recurring-members { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.recurring-members[hidden], [data-custom-only][hidden] { display: none; }
+
+.recurring-payer { max-width: 320px; }
+
+.split-choice { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+
+.recurring-share-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+
+.recurring-share {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+}
+
+.recurring-share-amount { margin: 0; }
+
+.recurring-shares li,
+.recurring-upcoming li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) 24px;
+    border-bottom: var(--hairline);
+}
+
+.recurring-shares li:last-child,
+.recurring-upcoming li:last-child { border-bottom: 0; }
+
+.recurring-shares,
+.recurring-upcoming { list-style: none; margin: 0; }
+
+.stat-value-text { font-size: var(--type-h3); }
+
+.recurring-detail-page .page-header-actions form { margin: 0; }
+
+.upcoming-recurring li { display: flex; justify-content: space-between; gap: var(--space-3); }
+
+@media (max-width: 560px) {
+    .recurring-share { grid-template-columns: 1fr; }
+}

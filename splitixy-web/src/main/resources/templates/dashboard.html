@@ -190,6 +190,7 @@
             </section>
         </div>
 
+        <div class="dashboard-columns">
         <section class="panel" aria-labelledby="activity-title">
             <div class="panel-heading">
                 <h2 id="activity-title">Group activity</h2>
@@ -213,6 +214,28 @@
                 </li>
             </ul>
         </section>
+
+        <section class="panel" aria-labelledby="recurring-title">
+            <div class="panel-heading">
+                <h2 id="recurring-title">Upcoming recurring</h2>
+                <a class="panel-meta" th:href="@{/recurring}">All recurring</a>
+            </div>
+            <div th:if="${dashboard.upcomingRecurring.isEmpty()}" class="empty-state empty-state-action">
+                <span>Nothing repeats in the next 7 days.</span>
+                <a class="btn btn-secondary btn-sm" th:href="@{/recurring/new}">Set one up</a>
+            </div>
+            <ul th:unless="${dashboard.upcomingRecurring.isEmpty()}" class="data-list">
+                <li th:each="item : ${dashboard.upcomingRecurring}" class="data-row-link">
+                    <span class="data-row-main">
+                        <a class="data-row-title" th:href="@{'/recurring/' + ${item.id}}" th:text="${item.description}">Rent</a>
+                        <span class="data-row-meta"
+                              th:text="${item.groupName} + ' · ' + (${item.overdue} ? 'overdue since ' : 'due ') + ${#temporals.format(item.nextDate, 'dd MMM')}">Group · due</span>
+                    </span>
+                    <span class="money" th:text="'₹' + ${#numbers.formatDecimal(item.amount, 1, 'COMMA', 2, 'POINT')}">₹0.00</span>
+                </li>
+            </ul>
+        </section>
+        </div>
     </main>
     <footer th:replace="~{fragments/layout :: appFooter}"></footer>
 </div>

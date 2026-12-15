@@ -111,6 +111,8 @@ public class ExpenseService {
         updatedExpense.setTripId(Objects.equals(existingExpense.getGroupId(), updatedExpense.getGroupId())
                 ? existingExpense.getTripId()
                 : null);
+        // A generated expense stays traceable to its schedule after edits.
+        updatedExpense.setRecurringExpenseId(existingExpense.getRecurringExpenseId());
         Expense savedExpense = expenseRepository.save(updatedExpense);
         expenseSplitRepository.deleteByExpenseId(expenseId);
         saveSplits(savedExpense, shares);

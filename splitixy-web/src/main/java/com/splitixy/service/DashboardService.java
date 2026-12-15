@@ -31,12 +31,16 @@ public class DashboardService {
     private final GroupBudgetService groupBudgetService;
     private final SpendingAnalyticsService spendingAnalyticsService;
 
+    private final RecurringExpenseService recurringExpenseService;
+
     public DashboardService(
             ExpenseGroupService expenseGroupService,
             BalanceService balanceService,
             ExpenseService expenseService,
             GroupBudgetService groupBudgetService,
-            SpendingAnalyticsService spendingAnalyticsService) {
+            SpendingAnalyticsService spendingAnalyticsService,
+            RecurringExpenseService recurringExpenseService) {
+        this.recurringExpenseService = recurringExpenseService;
         this.expenseGroupService = expenseGroupService;
         this.balanceService = balanceService;
         this.expenseService = expenseService;
@@ -74,7 +78,9 @@ public class DashboardService {
                 history.stream().limit(RECENT_EXPENSES).toList(),
                 groupActivity(groups, history),
                 currentBudgets(groups, userId),
-                spendingTrend(userId));
+                spendingTrend(userId),
+                recurringExpenseService.upcoming(userId, LocalDate.now(), RecurringExpenseService.UPCOMING_DAYS)
+                        .stream().limit(5).toList());
     }
 
     private List<GroupActivity> groupActivity(
@@ -139,7 +145,8 @@ public class DashboardService {
             List<ExpenseHistoryItem> recentExpenses,
             List<GroupActivity> groupActivity,
             List<GroupBudgetSummary> budgets,
-            List<SpendingInsightsDto.MonthlyMetric> spendingTrend) {
+            List<SpendingInsightsDto.MonthlyMetric> spendingTrend,
+            List<RecurringExpenseService.Summary> upcomingRecurring) {
     }
 
     public record GroupActivity(

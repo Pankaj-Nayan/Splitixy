@@ -59,6 +59,7 @@
                 <li th:replace="~{fragments/layout :: navLink('groups', @{/my-groups}, 'Groups', 'users', ${active})}"></li>
                 <li th:replace="~{fragments/layout :: navLink('expenses', @{/history}, 'Expenses', 'receipt', ${active})}"></li>
                 <li th:replace="~{fragments/layout :: navLink('trips', @{/trips}, 'Trip Planner', 'plane', ${active})}"></li>
+                <li th:replace="~{fragments/layout :: navLink('recurring', @{/recurring}, 'Recurring Expenses', 'repeat', ${active})}"></li>
             </ul>
 
             <p class="sidebar-group-label" id="nav-finance">Financial management</p>

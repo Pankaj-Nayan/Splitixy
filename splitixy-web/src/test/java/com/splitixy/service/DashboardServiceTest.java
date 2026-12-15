@@ -23,7 +23,8 @@ class DashboardServiceTest {
         ExpenseService expenses = mock(ExpenseService.class);
         GroupBudgetService budgets = mock(GroupBudgetService.class);
         SpendingAnalyticsService analytics = mock(SpendingAnalyticsService.class);
-        DashboardService service = new DashboardService(groups, balances, expenses, budgets, analytics);
+        RecurringExpenseService recurring = mock(RecurringExpenseService.class);
+        DashboardService service = new DashboardService(groups, balances, expenses, budgets, analytics, recurring);
 
         ExpenseGroup goa = group(1, "Goa", 7);
         ExpenseGroup flat = group(2, "Flat", 9);
