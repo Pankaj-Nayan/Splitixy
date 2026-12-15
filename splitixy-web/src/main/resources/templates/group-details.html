@@ -77,6 +77,8 @@
                             <p th:if="${expense.shares.isEmpty()}" class="status-message" role="alert">
                                 Legacy expense has no recorded shares; balance is incomplete.
                             </p>
+                            <p th:if="${lockedExpenseIds != null and lockedExpenseIds.contains(expense.expenseId)}"
+                               class="muted-copy locked-note">Locked: someone in this expense has left the group.</p>
                             <div th:if="${manageableExpenseIds.contains(expense.expenseId)}" class="row-actions">
                                 <a class="text-button"
                                    th:href="@{'/group/' + ${groupId} + '/expense/' + ${expense.expenseId} + '/edit'}">

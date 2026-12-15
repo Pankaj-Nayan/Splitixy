@@ -157,7 +157,9 @@ lighter than `--ink-muted`.
   accepts users with a `group_departures` record and still reports anyone else as broken, so the
   existing behaviour and tests are unchanged.
 - **Locked expenses:** expenses involving a former member can't be edited or deleted, because
-  doing so would leave that person owing or owed money in a group they're no longer in.
+  doing so would leave that person owing or owed money in a group they're no longer in. Their
+  Edit and Delete links are hidden and replaced by a short "Locked" note; the server still
+  refuses direct requests.
 - **Knock-on effects:** the member is removed from the group's trips. Recurring schedules they
   pay or share are paused immediately, using the same system pause and notification as
   generation-time detection, instead of waiting for the next due date.

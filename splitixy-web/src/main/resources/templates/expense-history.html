@@ -58,6 +58,8 @@
                                 <span class="money">₹<span th:text="${#numbers.formatDecimal(share.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
                             </li>
                         </ul>
+                        <p th:if="${lockedExpenseIds != null and lockedExpenseIds.contains(expense.expenseId)}"
+                           class="muted-copy locked-note">Locked: someone in this expense has left the group.</p>
                         <div th:if="${manageableExpenseIds.contains(expense.expenseId)}" class="row-actions">
                             <a class="text-button"
                                th:href="@{'/group/' + ${expense.groupId} + '/expense/' + ${expense.expenseId} + '/edit'}">

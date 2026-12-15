@@ -1197,3 +1197,10 @@ fieldset {
     border: 1.5px solid var(--accent);
     border-radius: 50%;
 }
+
+/* Shown instead of edit/delete when someone in the expense has left the group. */
+.locked-note {
+    margin: var(--space-2, 8px) 0 0;
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
+}

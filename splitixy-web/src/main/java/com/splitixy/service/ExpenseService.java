@@ -257,6 +257,47 @@ public class ExpenseService {
                         .anyMatch(split -> departed.contains(split.getUserId()));
     }
 
+    /**
+     * The ids, among those given, of expenses whose payer or a participant has left the group.
+     * One query per kind of data, for list pages.
+     */
+    @Transactional(readOnly = true)
+    public Set<Integer> lockedExpenseIds(java.util.Collection<Integer> expenseIds) {
+        if (groupDepartureRepository == null || expenseIds == null || expenseIds.isEmpty()) {
+            return Set.of();
+        }
+        List<Expense> expenses = expenseRepository.findAllById(expenseIds);
+        Map<Integer, Set<Integer>> departedByGroup = new java.util.HashMap<>();
+        for (Integer groupId : expenses.stream().map(Expense::getGroupId).distinct().toList()) {
+            Set<Integer> departed = groupDepartureRepository.findByGroupId(groupId).stream()
+                    .map(com.splitixy.entity.GroupDeparture::getUserId)
+                    .filter(id -> !groupMemberRepository.existsById(new GroupMemberId(groupId, id)))
+                    .collect(Collectors.toSet());
+            if (!departed.isEmpty()) {
+                departedByGroup.put(groupId, departed);
+            }
+        }
+        if (departedByGroup.isEmpty()) {
+            return Set.of();
+        }
+        List<Expense> candidates = expenses.stream()
+                .filter(expense -> departedByGroup.containsKey(expense.getGroupId()))
+                .toList();
+        Map<Integer, List<ExpenseSplit>> splits = expenseSplitRepository.findByExpenseIdIn(
+                        candidates.stream().map(Expense::getExpenseId).toList()).stream()
+                .collect(Collectors.groupingBy(ExpenseSplit::getExpenseId));
+        Set<Integer> locked = new java.util.HashSet<>();
+        for (Expense expense : candidates) {
+            Set<Integer> departed = departedByGroup.get(expense.getGroupId());
+            if (departed.contains(expense.getPaidBy())
+                    || splits.getOrDefault(expense.getExpenseId(), List.of()).stream()
+                            .anyMatch(split -> departed.contains(split.getUserId()))) {
+                locked.add(expense.getExpenseId());
+            }
+        }
+        return locked;
+    }
+
     /** An IllegalArgumentException, so existing callers keep handling it as before. */
     public static class ExpenseLockedException extends IllegalArgumentException {
         public ExpenseLockedException(String message) {

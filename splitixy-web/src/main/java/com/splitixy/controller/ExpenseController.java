@@ -199,7 +199,7 @@ public class ExpenseController {
         model.addAttribute("history", history);
         model.addAttribute("groupId", groupId);
         model.addAttribute("manageableExpenseIds", manageableExpenseIds(
-                history.stream().map(ExpenseHistoryItem::getExpenseId).toList(), user.getId()));
+                history.stream().map(ExpenseHistoryItem::getExpenseId).toList(), user.getId(), model));
         return "expense-history";
     }
 
@@ -322,7 +322,7 @@ public class ExpenseController {
         List<ExpenseHistoryItem> history = expenseService.getPersonalHistory(user.getId());
         model.addAttribute("history", history);
         model.addAttribute("manageableExpenseIds", manageableExpenseIds(
-                history.stream().map(ExpenseHistoryItem::getExpenseId).toList(), user.getId()));
+                history.stream().map(ExpenseHistoryItem::getExpenseId).toList(), user.getId(), model));
         model.addAttribute("personalHistory", true);
         return "expense-history";
     }
@@ -393,9 +393,14 @@ public class ExpenseController {
         return shares;
     }
 
-    private Set<Integer> manageableExpenseIds(List<Integer> expenseIds, Integer userId) {
-        return expenseIds.stream()
+    /** Expenses the user may edit or delete; locked ones (someone left the group) are left out. */
+    private Set<Integer> manageableExpenseIds(List<Integer> expenseIds, Integer userId, Model model) {
+        Set<Integer> manageable = expenseIds.stream()
                 .filter(expenseId -> expenseService.canManageExpense(expenseId, userId))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(java.util.HashSet::new));
+        Set<Integer> locked = expenseService.lockedExpenseIds(manageable);
+        manageable.removeAll(locked);
+        model.addAttribute("lockedExpenseIds", locked);
+        return manageable;
     }
 }

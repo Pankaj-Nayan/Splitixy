@@ -212,11 +212,16 @@ public class ExpenseGroupController {
         );
 
         model.addAttribute("history", history);
-        model.addAttribute("manageableExpenseIds", history.stream()
+        java.util.Set<Integer> manageableExpenseIds = history.stream()
                 .map(com.splitixy.service.ExpenseHistoryItem::getExpenseId)
                 .filter(expenseId -> expenseService.canManageExpense(
                         expenseId, currentUser.getId()))
-                .collect(java.util.stream.Collectors.toSet()));
+                .collect(java.util.stream.Collectors.toCollection(java.util.HashSet::new));
+        // Expenses involving someone who left the group can't be changed, so hide their actions.
+        java.util.Set<Integer> lockedExpenseIds = expenseService.lockedExpenseIds(manageableExpenseIds);
+        manageableExpenseIds.removeAll(lockedExpenseIds);
+        model.addAttribute("manageableExpenseIds", manageableExpenseIds);
+        model.addAttribute("lockedExpenseIds", lockedExpenseIds);
 
         model.addAttribute(
                 "balances",

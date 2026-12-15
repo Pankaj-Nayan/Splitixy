@@ -117,6 +117,27 @@ class FormerMemberBalanceTest {
         verify(expenseRepository, never()).delete(any(Expense.class));
     }
 
+    @Test
+    void lockedExpenseIdsPicksOutOnlyExpensesInvolvingAFormerMember() {
+        when(departures.findByGroupId(GROUP)).thenReturn(List.of(new GroupDeparture(GROUP, MEERA, LocalDateTime.now())));
+        Expense dinner = expenseRepository.findById(10).orElseThrow();
+        Expense coffee = expense(11, ASHA, "200.00");
+        when(expenseRepository.findAllById(any())).thenReturn(List.of(dinner, coffee));
+        when(splits.findByExpenseIdIn(any())).thenReturn(List.of(split(10, MEERA, "300.00"), split(10, ASHA, "300.00"),
+                split(11, ASHA, "100.00"), split(11, RAVI, "100.00")));
+
+        assertEquals(java.util.Set.of(10), expenseService.lockedExpenseIds(List.of(10, 11)));
+    }
+
+    @Test
+    void nothingIsLockedWhenNobodyHasLeft() {
+        when(departures.findByGroupId(GROUP)).thenReturn(List.of());
+        Expense dinner = expenseRepository.findById(10).orElseThrow();
+        when(expenseRepository.findAllById(any())).thenReturn(List.of(dinner));
+
+        assertTrue(expenseService.lockedExpenseIds(List.of(10)).isEmpty());
+    }
+
     private static Expense expense(int id, int payer, String amount) {
         Expense expense = new Expense();
         expense.setExpenseId(id);
