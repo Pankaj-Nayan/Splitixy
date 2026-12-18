@@ -21,6 +21,14 @@ public class User {
     private String email;
     private String password;
 
+    @Column(name = "splitixy_id", length = 10, insertable = false, updatable = false)
+    @org.hibernate.annotations.Generated
+    private String splitixyId;
+
+    public String getSplitixyId() {
+        return splitixyId;
+    }
+
     public User() {
     }
 
